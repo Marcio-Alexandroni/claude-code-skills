@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { extract, machine } from './lib.mjs';
+import { extract, machine, tilde } from './lib.mjs';
 
 const here = (f) => new URL('./' + f, import.meta.url);
 const HOME = homedir();
@@ -92,7 +92,7 @@ const expandScreen = (w) => (w.gen === 'pluginRepos'
 const vscode = { ...vs, passos: vs.passos.map((p) => ({ ...p, janelas: p.janelas.flatMap(expandScreen) })) };
 
 const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, machine: box };
-const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const json = JSON.stringify(tilde(data)).replace(/</g, '\\u003c');
 const html = readFileSync(here('template.html'), 'utf8').replace('__DATA__', () => json);
 const out = process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url));
 writeFileSync(out, html);

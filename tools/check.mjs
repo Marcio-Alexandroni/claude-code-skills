@@ -1,13 +1,15 @@
 // Verify the data embedded in index.html against the real SKILL.md files.
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { extract, parseFrontmatter, machine } from './lib.mjs';
+import { homedir } from 'node:os';
+import { extract, parseFrontmatter, machine, tilde, untilde } from './lib.mjs';
 
 const html = readFileSync(process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
 const m = html.match(/<script type="application\/json" id="skills-data">([\s\S]*?)<\/script>/);
 if (!m) throw new Error('data block not found');
 const data = JSON.parse(m[1]);
-const truth = extract();
+const truth = tilde(extract());
+if (html.includes(homedir())) fail('page shows the home folder path: the repository is public');
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
@@ -18,9 +20,9 @@ for (const t of truth) {
   for (const k of ['name', 'description', 'manual', 'command', 'argumentHint', 'path', 'group']) {
     if (s[k] !== t[k]) fail(`${t.id}.${k}: ${JSON.stringify(s[k])} != ${JSON.stringify(t[k])}`);
   }
-  if (!existsSync(s.path)) fail(`${t.id}: path does not exist`);
+  if (!existsSync(untilde(s.path))) fail(`${t.id}: path does not exist`);
   // Re-read the file independently: type must match disable-model-invocation.
-  const fm = parseFrontmatter(readFileSync(s.path, 'utf8'));
+  const fm = parseFrontmatter(readFileSync(untilde(s.path), 'utf8'));
   if (fm.name !== s.name) fail(`${t.id}: frontmatter name ${fm.name}`);
   if ((fm['disable-model-invocation'] === 'true') !== s.manual) fail(`${t.id}: type mismatch`);
   for (const k of ['resumo', 'quandoUsar', 'exemplo']) if (!s[k]?.trim()) fail(`${t.id}: empty ${k}`);
@@ -29,7 +31,7 @@ for (const t of truth) {
 for (const s of data.skills) if (!truth.some((t) => t.id === s.id)) fail(`extra ${s.id}`);
 
 // ---------- Install trail: every fact must match this machine and the docs ----------
-const box = machine(fileURLToPath(new URL('..', import.meta.url)));
+const box = tilde(machine(fileURLToPath(new URL('..', import.meta.url))));
 const trail = data.trail;
 if (!trail?.passos?.length) fail('trail missing');
 else {

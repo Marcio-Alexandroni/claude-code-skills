@@ -7,6 +7,11 @@ const HOME = homedir();
 const MP = join(HOME, '.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1');
 const HUM = join(HOME, '.claude/plugins/cache/humanizer/humanizer/4.0.0');
 
+// The page is public: paths under the home folder are written as ~/…, so the
+// username never leaves this machine. untilde() turns them back into real paths.
+export const tilde = (v) => JSON.parse(JSON.stringify(v).split(HOME + '/').join('~/'));
+export const untilde = (p) => p.replace(/^~(?=\/)/, HOME);
+
 function unquote(v) {
   v = v.trim();
   if (v.startsWith('"') && v.endsWith('"')) return JSON.parse(v);

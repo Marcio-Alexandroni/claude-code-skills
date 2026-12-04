@@ -25,6 +25,8 @@ Se uma skill nova não tiver entrada em `pt.json`, o `build` para e diz qual fal
 | `check.mjs` | Confere o HTML gerado contra os SKILL.md: nomes, tipos, comandos e caminhos. |
 | `e2e.mjs` | Testes num navegador headless (busca, filtros, animação, preferências do sistema). |
 
+O repositório é público. Por isso, o build grava os caminhos da pasta pessoal como `~/…` (`tilde()` em `lib.mjs`), e o `check` para se o caminho real da pasta pessoal aparecer na página.
+
 Os caminhos dos plugins têm versão fixa em `lib.mjs` (`mattpocock-skills/1.3.1`, `humanizer/4.0.0`). Quando um plugin for atualizado, ajuste esses caminhos e o caminho do `plugin.json` em `build.mjs`.
 
 ## Testes no navegador (opcional)
