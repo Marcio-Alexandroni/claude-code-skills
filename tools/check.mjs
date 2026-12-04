@@ -1,0 +1,95 @@
+// Verify the data embedded in index.html against the real SKILL.md files.
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { extract, parseFrontmatter, machine } from './lib.mjs';
+
+const html = readFileSync(process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+const m = html.match(/<script type="application\/json" id="skills-data">([\s\S]*?)<\/script>/);
+if (!m) throw new Error('data block not found');
+const data = JSON.parse(m[1]);
+const truth = extract();
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+if (data.skills.length !== truth.length) fail(`count ${data.skills.length} != ${truth.length}`);
+for (const t of truth) {
+  const s = data.skills.find((x) => x.id === t.id);
+  if (!s) { fail(`missing ${t.id}`); continue; }
+  for (const k of ['name', 'description', 'manual', 'command', 'argumentHint', 'path', 'group']) {
+    if (s[k] !== t[k]) fail(`${t.id}.${k}: ${JSON.stringify(s[k])} != ${JSON.stringify(t[k])}`);
+  }
+  if (!existsSync(s.path)) fail(`${t.id}: path does not exist`);
+  // Re-read the file independently: type must match disable-model-invocation.
+  const fm = parseFrontmatter(readFileSync(s.path, 'utf8'));
+  if (fm.name !== s.name) fail(`${t.id}: frontmatter name ${fm.name}`);
+  if ((fm['disable-model-invocation'] === 'true') !== s.manual) fail(`${t.id}: type mismatch`);
+  for (const k of ['resumo', 'quandoUsar', 'exemplo']) if (!s[k]?.trim()) fail(`${t.id}: empty ${k}`);
+  if (s.manual && !s.exemplo.startsWith(s.command)) fail(`${t.id}: manual example should start with its command`);
+}
+for (const s of data.skills) if (!truth.some((t) => t.id === s.id)) fail(`extra ${s.id}`);
+
+// ---------- Install trail: every fact must match this machine and the docs ----------
+const box = machine(fileURLToPath(new URL('..', import.meta.url)));
+const trail = data.trail;
+if (!trail?.passos?.length) fail('trail missing');
+else {
+  const lines = trail.passos.flatMap((p) => p.janelas.flatMap((w) => w.linhas ?? []));
+  const cmds = lines.filter((l) => l.cmd).map((l) => l.cmd);
+  for (const p of box.plugins) {
+    if (!cmds.includes(`/plugin install ${p.name}@${p.marketplace}`)) fail(`trail: no install command for ${p.name}@${p.marketplace}`);
+    if (p.marketplace !== 'claude-plugins-official' && !cmds.includes(`/plugin marketplace add ${p.repo}`)) fail(`trail: no marketplace add for ${p.repo}`);
+  }
+  // Outputs shown in the windows must be real ones from this machine.
+  const realOutputs = new Set([box.claude && `${box.claude.version} (Claude Code)`].filter(Boolean));
+  for (const l of lines.filter((x) => 'out' in x)) if (!realOutputs.has(l.out)) fail(`trail: output not from this machine: ${l.out}`);
+  // Skill commands used in the trail must exist in the catalog.
+  const skillCmds = new Set(data.skills.map((s) => s.command));
+  for (const c of cmds.filter((x) => /^\/[\w-]+:[\w-]+$/.test(x))) if (!skillCmds.has(c)) fail(`trail: unknown skill command ${c}`);
+  for (const p of trail.passos) {
+    if (!p.fontes?.length) fail(`trail ${p.id}: no source`);
+    for (const f of p.fontes ?? []) if (!f.url.startsWith('https://code.claude.com/docs/')) fail(`trail ${p.id}: source not from the official docs: ${f.url}`);
+    for (const k of ['titulo', 'onde', 'faz', 'porque', 'pronto', 'seguranca']) if (!p[k]?.trim()) fail(`trail ${p.id}: empty ${k}`);
+    if (!['ok', 'atencao'].includes(p.sinal?.tipo) || !p.sinal.texto?.trim()) fail(`trail ${p.id}: sinal must be ok or atencao, with text`);
+  }
+  if (trail.niveis?.map((n) => n.id).join() !== 'avancado,iniciante' || trail.niveis.some((n) => !n.rotulo || !n.titulo || !n.texto)) fail('trail: levels must be avancado (default) then iniciante, each with rotulo, titulo and texto');
+  // Every note becomes a numbered marker: it must say something.
+  const notes = [];
+  for (const p of trail.passos) for (const w of p.janelas) {
+    for (const l of w.linhas ?? []) if ('nota' in l) notes.push(l.nota);
+    for (const v of Object.values(w.notas ?? {})) notes.push(v);
+    if (w.tipo === 'sessao' && !box.claude) fail(`trail ${p.id}: session screen without Claude Code installed`);
+  }
+  if (notes.some((n) => typeof n !== 'string' || !n.trim())) fail('trail: empty marker note');
+  for (const m of JSON.stringify(trail.passos.map((p) => p.janelas)).matchAll(/\/[\w-]+:[\w-]+/g)) if (!skillCmds.has(m[0])) fail(`trail: unknown skill command ${m[0]}`);
+  if (/\{total\}|\{passos\}|"\$\w+"|"gen":/.test(JSON.stringify(trail))) fail('trail: unexpanded placeholder');
+  if (JSON.stringify(data.machine) !== JSON.stringify(box)) fail('trail: machine snapshot is stale, rebuild');
+}
+
+// ---------- VS Code guide: official sources, real data, one marker label per marker drawn ----------
+const MARKS = { extensoes: 3, abrir: 3, mencao: 2, diff: 2, git: 2, chat: 2 };
+const vs = data.vscode;
+if (!vs?.passos?.length) fail('vscode guide missing');
+else {
+  for (const k of ['titulo', 'texto']) if (!vs[k]?.trim()) fail(`vscode: empty ${k}`);
+  for (const p of vs.passos) {
+    for (const k of ['titulo', 'onde', 'faz']) if (!p[k]?.trim()) fail(`vscode ${p.id}: empty ${k}`);
+    if (!['ok', 'atencao'].includes(p.sinal?.tipo) || !p.sinal.texto?.trim()) fail(`vscode ${p.id}: sinal must be ok or atencao, with text`);
+    if (!p.fontes?.length || p.fontes.some((f) => !f.url.startsWith('https://code.claude.com/docs/'))) fail(`vscode ${p.id}: sources must be official docs`);
+    for (const w of p.janelas) {
+      if (w.tipo === 'vscode' && (p.marcas?.length ?? 0) !== MARKS[w.tela]) fail(`vscode ${p.id}: screen ${w.tela} draws ${MARKS[w.tela]} markers, marcas has ${p.marcas?.length ?? 0}`);
+      if (w.tipo === 'vscode' && w.tela === 'extensoes' && !box.extension) fail('vscode: extension screen but no extension installed');
+      if (w.tipo === 'github' && !box.plugins.some((x) => x.name === w.plugin && x.source)) fail(`vscode: GitHub window for unknown plugin ${w.plugin}`);
+      if (w.gen) fail(`vscode ${p.id}: unexpanded window`);
+    }
+  }
+  const shown = vs.passos.flatMap((p) => p.janelas).filter((w) => w.tipo === 'github').map((w) => w.plugin);
+  for (const p of box.plugins.filter((x) => x.source)) if (!shown.includes(p.name)) fail(`vscode: no GitHub window for ${p.name}`);
+  const skillCmds = new Set(data.skills.map((s) => s.command));
+  for (const m of JSON.stringify(vs).matchAll(/\/[\w-]+:[\w-]+/g)) if (!skillCmds.has(m[0])) fail(`vscode: unknown skill command ${m[0]}`);
+}
+
+if (/(?:src|href)\s*=\s*["']?https?:/i.test(html) || /@import|url\(\s*["']?http/i.test(html)) fail('external resource reference found');
+
+const auto = data.skills.filter((s) => !s.manual).length;
+if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
+console.log(`OK · ${data.skills.length} skills · ${auto} automáticas · ${data.skills.length - auto} manuais · trilha com ${data.trail.passos.length} passos · VS Code com ${data.vscode.passos.length} · sem recursos externos`);

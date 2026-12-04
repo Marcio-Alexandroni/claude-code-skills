@@ -1,0 +1,15 @@
+{
+  "name": "skills-dashboard-tools",
+  "private": true,
+  "type": "module",
+  "description": "Gera e confere o index.html do painel de skills a partir dos SKILL.md instalados.",
+  "scripts": {
+    "list": "node extract.mjs",
+    "build": "node build.mjs && node check.mjs",
+    "check": "node check.mjs",
+    "e2e": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

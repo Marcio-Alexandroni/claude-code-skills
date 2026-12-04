@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Skills instaladas · Claude Code</title>
+<script>
+  // Theme before the first paint: the saved choice, otherwise the system's.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #f5f5f7;
+    --text: #1d1d1f;
+    --text-2: #6e6e73;
+    --text-3: #86868b;
+    --sep: rgba(0, 0, 0, 0.08);
+    --bar-bg: rgba(245, 245, 247, 0.72);
+    --bar-edge: rgba(255, 255, 255, 0.6);
+    --field: rgba(118, 118, 128, 0.12);
+    --seg-thumb: #ffffff;
+    --accent: #0071e3;
+    --auto-fg: #1b7a37;
+    --auto-bg: rgba(52, 199, 89, 0.14);
+    --manual-fg: #0058b0;
+    --manual-bg: rgba(0, 113, 227, 0.11);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+    --shadow-open: 0 2px 4px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.08);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 1.125rem;
+  }
+  /* Set by the script in <head> (system preference or saved choice) and by the theme button. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #8e8e93;
+    --sep: rgba(255, 255, 255, 0.1);
+    --bar-bg: rgba(22, 22, 23, 0.72);
+    --bar-edge: rgba(255, 255, 255, 0.08);
+    --field: rgba(118, 118, 128, 0.24);
+    --seg-thumb: #636366;
+    --accent: #2997ff;
+    --auto-fg: #30d158;
+    --auto-bg: rgba(48, 209, 88, 0.16);
+    --manual-fg: #64b5ff;
+    --manual-bg: rgba(10, 132, 255, 0.2);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-open: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  button, input { font: inherit; color: inherit; }
+  code { font-family: var(--mono); font-size: 0.875em; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+
+  .wrap { max-width: 88rem; margin: 0 auto; padding-inline: max(1.25rem, env(safe-area-inset-left)); }
+
+  /* ---------- Large title (scrolls away) ---------- */
+  .hero { padding-top: 3.5rem; padding-bottom: 1.5rem; }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+  .hero p { margin: 0.5rem 0 0; color: var(--text-2); font-size: 1.0625rem; max-width: 40rem; }
+  /* One variant per tab in the same grid cell: the box keeps the taller one's
+     height, so the tabs below never jump when the text changes. */
+  .stack { display: grid; }
+  .hero-meta { margin-top: 1.25rem; }
+  .hero-variant { grid-area: 1 / 1; min-width: 0; transition: opacity 0.2s ease, visibility 0s linear 0s; }
+  .hero.no-anim .hero-variant { transition: none; }
+  .hero-variant.is-off { opacity: 0; visibility: hidden; transition: opacity 0.12s ease, visibility 0s linear 0.12s; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .stats li {
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 0.875rem;
+    color: var(--text-2);
+  }
+  .stats strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Translucent toolbar ---------- */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 1px 0 var(--bar-edge);
+  }
+  /* Scroll edge effect: a soft fade, only once content is underneath */
+  .toolbar::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 100%;
+    height: 1.25rem;
+    background: linear-gradient(to bottom, var(--bar-bg), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toolbar.scrolled::after { opacity: 1; }
+  .toolbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+
+  .search { position: relative; flex: 1 1 16rem; }
+  .search svg { position: absolute; left: 0.7rem; top: 50%; translate: 0 -50%; width: 1rem; height: 1rem; color: var(--text-3); pointer-events: none; }
+  .search input {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 2rem 0 2.2rem;
+    border: 0;
+    border-radius: 0.625rem;
+    background: var(--field);
+    font-size: 1rem;
+    outline-offset: 0;
+  }
+  .search input::placeholder { color: var(--text-3); }
+  .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .search kbd {
+    position: absolute; right: 0.6rem; top: 50%; translate: 0 -50%;
+    font: 500 0.75rem/1 var(--mono);
+    color: var(--text-3);
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.3rem;
+    box-shadow: inset 0 0 0 1px var(--sep);
+  }
+  .search input:focus + kbd, .search input:not(:placeholder-shown) + kbd { display: none; }
+  @media (hover: none), (max-width: 40rem) { .search kbd { display: none; } .search input { padding-right: 0.75rem; } }
+
+  .seg {
+    position: relative;
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 0.6rem;
+    background: var(--field);
+  }
+  .seg-thumb {
+    position: absolute;
+    top: 2px; bottom: 2px; left: 0;
+    border-radius: 0.5rem;
+    background: var(--seg-thumb);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+    will-change: transform;
+  }
+  .seg button {
+    position: relative;
+    border: 0;
+    background: none;
+    padding: 0.3rem 0.9rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s ease-out;
+  }
+  .seg button[aria-pressed="true"] { font-weight: 600; }
+  .seg button:active { transform: scale(0.97); }
+
+  .status { margin: 0 0 0 auto; font-size: 0.875rem; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------- Tabs row: Trilha | Skills on the left, theme on the right ---------- */
+  .tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+  .seg-lg { padding: 3px; border-radius: 0.75rem; }
+  .seg-lg .seg-thumb { top: 3px; bottom: 3px; border-radius: 0.6rem; }
+  .seg-lg button { padding: 0.5rem 1.15rem; font-size: 0.9375rem; border-radius: 0.6rem; }
+  .seg button[aria-selected="true"] { font-weight: 600; }
+  .tab-count {
+    display: inline-block; min-width: 1.5rem; margin-left: 0.25rem; padding: 0 0.4rem;
+    border-radius: 999px; background: var(--field);
+    font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2);
+  }
+
+  /* ---------- Light / dark button ----------
+     Icon and label show the theme in use (sun = Modo claro, moon = Modo
+     noturno); the other icon turns away as it fades, so the swap reads as one
+     object changing state. */
+  .theme-btn {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    margin-right: -0.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+    border: 0; border-radius: 999px;
+    background: none;
+    color: var(--accent); /* same blue as "Copiar" and "Mais contexto" */
+    font-size: 1rem; font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s ease-out;
+  }
+  .theme-btn:active { transform: scale(0.97); }
+  .theme-icon {
+    display: grid; place-items: center;
+    width: 2.75rem; height: 2.75rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    transition: background-color 0.15s ease;
+  }
+  .theme-btn:hover .theme-icon { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .theme-icon svg {
+    grid-area: 1 / 1;
+    width: 1.375rem; height: 1.375rem;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+  }
+  [data-theme="light"] .theme-icon .moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+  [data-theme="dark"] .theme-icon .sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+  [data-theme="light"] .when-dark, [data-theme="dark"] .when-light { display: none; }
+
+  /* ================================================================
+     Install trail
+     ================================================================ */
+  .trail { padding-top: 2.5rem; }
+  .trail:focus { outline: none; }
+  .trail-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    align-items: end; gap: 1.5rem 3rem;
+    margin-bottom: 2.5rem;
+  }
+  @media (max-width: 48rem) { .trail-head { grid-template-columns: 1fr; } }
+  .trail-head:not(:has(*)) { display: none; } /* on wide screens the progress lives in the dock */
+
+  /* Progress dock: a floating material card, aligned with the title line, then pinned 16px from the top */
+  .progress-dock {
+    position: fixed; top: 0; z-index: 40;
+    right: max(1.25rem, env(safe-area-inset-right), calc((100vw - 88rem) / 2 + 1.25rem));
+    width: 20rem; padding: 0.8rem 1rem 0.95rem; border-radius: 1rem;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 0 0 0.5px var(--sep), 0 10px 30px rgba(0, 0, 0, 0.08);
+    will-change: transform;
+  }
+  .progress-dock[hidden] { display: none; }
+  .progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; font-size: 0.875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .progress-top strong { color: var(--text); font-weight: 600; }
+  .progress-track { height: 0.5rem; border-radius: 999px; background: var(--field); overflow: hidden; }
+  .progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--auto-fg); transform-origin: left center; transform: scaleX(0); }
+  .link-btn { border: 0; background: none; padding: 0.15rem 0.25rem; margin-right: -0.25rem; border-radius: 0.4rem; color: var(--accent); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: transform 0.1s ease-out; }
+  .link-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .link-btn:active { transform: scale(0.97); }
+
+  /* One step = rail (number + line) | text | code windows */
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 1.25rem;
+    padding-bottom: 3.5rem;
+  }
+  @media (min-width: 64rem) {
+    .step { grid-template-columns: 2.5rem minmax(0, 27rem) minmax(0, 1fr); column-gap: 2rem; }
+  }
+  .step-rail { grid-row: 1 / span 2; position: relative; display: flex; justify-content: center; }
+  /* The path: from below this node to the next one. Done steps fill it in green. */
+  .step-rail::after {
+    content: ""; position: absolute; top: 2.75rem; bottom: -3.25rem; left: 50%; width: 2px; translate: -50% 0;
+    border-radius: 2px; background: var(--sep);
+    transition: background-color 0.3s ease;
+  }
+  .step:last-child .step-rail::after { display: none; }
+  .step.is-done .step-rail::after { background: var(--auto-fg); }
+  .step-node {
+    position: relative; z-index: 1;
+    display: grid; place-items: center;
+    width: 2.5rem; height: 2.5rem; border-radius: 50%;
+    background: var(--surface); box-shadow: inset 0 0 0 2px var(--sep);
+    font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-2);
+    transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .step-node > * { grid-area: 1 / 1; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+  .step-node svg { width: 1.125rem; height: 1.125rem; opacity: 0; transform: scale(0.4); }
+  .step.is-current .step-node { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+  .step.is-done .step-node { background: var(--auto-fg); box-shadow: none; color: #fff; }
+  .step.is-done .step-node .num { opacity: 0; transform: scale(0.4); }
+  .step.is-done .step-node svg { opacity: 1; transform: none; }
+
+  .step-text { min-width: 0; padding-top: 0.3rem; }
+  .step-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--text-3); letter-spacing: 0.01em; }
+  .here { display: none; padding: 0.1rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 0.75rem; }
+  .step.is-current .here { display: inline-block; }
+  .step h3 { margin: 0.3rem 0 0; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 700; }
+  .step .why { margin: 0.6rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--text-2); }
+  .step .why strong, .step .todo-line strong { color: var(--text); font-weight: 600; }
+  .todo-line { margin: 0.75rem 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--text-2); }
+  kbd.key { font: 600 0.8125rem/1 system-ui, sans-serif; padding: 0.15rem 0.4rem; border-radius: 0.35rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--sep), 0 1px 0 var(--sep); color: var(--text); }
+
+  .facts { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+  .fact { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.6rem; font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
+  .fact svg { width: 1.125rem; height: 1.125rem; margin-top: 0.1rem; }
+  .fact strong { color: var(--text); font-weight: 600; }
+  .fact.ready svg { color: var(--auto-fg); }
+  .fact.safe svg { color: var(--accent); }
+  .fact.help svg { color: var(--text-3); }
+  .fact.warn svg { color: #c27800; }
+  [data-theme="dark"] .fact.warn svg { color: #ffd60a; }
+
+  /* Level: Avançado shows one line of what the commands do plus one signal;
+     Iniciante shows the full explanation. */
+  #panel-trilha[data-level="avancado"] .lvl-ini,
+  #panel-trilha[data-level="iniciante"] .lvl-adv { display: none; }
+  #panel-trilha[data-level="avancado"] .step { padding-bottom: 2.5rem; }
+  .step .does { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--text-2); }
+  .step .does code { white-space: nowrap; font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
+  .facts.lvl-adv { margin-top: 0.85rem; }
+  #panel-trilha[data-level="avancado"] .step-actions { margin-top: 1rem; }
+  .fact code { white-space: nowrap; font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
+
+  .machine {
+    display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.6rem;
+    margin: 1.1rem 0 0; padding: 0.7rem 0.85rem;
+    border-radius: 0.75rem; background: var(--surface); box-shadow: var(--shadow);
+    font-size: 0.875rem; line-height: 1.45; color: var(--text-2);
+  }
+  .machine svg { width: 1.125rem; height: 1.125rem; margin-top: 0.05rem; }
+  .machine strong { color: var(--text); font-weight: 600; }
+  .machine.ok svg { color: var(--auto-fg); }
+  .machine.todo svg { color: #c27800; }
+  [data-theme="dark"] .machine.todo svg { color: #ffd60a; }
+
+  .step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.25rem; }
+  .done-btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    border: 0; border-radius: 999px; padding: 0.55rem 1.1rem;
+    background: var(--accent); color: #fff;
+    font-size: 0.9375rem; font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease-out, background-color 0.2s ease, color 0.2s ease;
+  }
+  .done-btn svg { width: 1rem; height: 1rem; }
+  .done-btn:active { transform: scale(0.97); }
+  .done-btn[aria-pressed="true"] { background: var(--auto-bg); color: var(--auto-fg); }
+  .sources { font-size: 0.8125rem; color: var(--text-3); }
+  .sources a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .sources a:hover { text-decoration: underline; }
+
+  .step-code { grid-column: 2; min-width: 0; margin-top: 1.5rem; display: grid; gap: 1rem; align-content: start; }
+  @media (min-width: 64rem) { .step-code { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; } }
+
+  .trail-end {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+    margin-left: 3.75rem; padding: 1.25rem 1.5rem;
+    border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+  }
+  .trail-end p { margin: 0; font-size: 1rem; color: var(--text-2); }
+  .trail-end strong { color: var(--text); }
+  .trail-end.is-complete { box-shadow: inset 0 0 0 2px var(--auto-fg), var(--shadow); }
+  .go-skills {
+    border: 0; border-radius: 999px; padding: 0.55rem 1.2rem;
+    background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+    font-size: 0.9375rem; font-weight: 600; cursor: pointer;
+    transition: transform 0.1s ease-out, background-color 0.15s ease;
+  }
+  .go-skills:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .go-skills:active { transform: scale(0.97); }
+  @media (max-width: 40rem) { .trail-end { margin-left: 0; } }
+
+  /* ---------- Numbered markers: a dot on the screen, the same number in the legend ---------- */
+  .mark {
+    display: inline-grid; place-items: center; flex: none;
+    width: 1.15rem; height: 1.15rem; border-radius: 50%;
+    background: #0a84ff; color: #fff; box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
+    font: 700 0.6875rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  }
+  .marks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.8125rem; color: var(--text-2); }
+  .marks li { display: inline-flex; align-items: flex-start; gap: 0.45rem; line-height: 1.45; }
+  .marks li .mark { margin-top: 0.05rem; }
+  .marks code { font-size: 0.9em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
+
+  /* ---------- VS Code screens (recreated, always dark like the code windows) ---------- */
+  .vsc-body {
+    container-type: inline-size;
+    display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    background: #1f1f1f; color: #cccccc;
+    font: 0.75rem/1.45 system-ui, -apple-system, sans-serif;
+  }
+  .vsc-cols { display: grid; min-height: 17rem; }
+  .vsc-act { background: #181818; border-right: 1px solid #2b2b2b; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding-top: 0.35rem; }
+  .vsc-ico { position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.3rem; color: #868686; }
+  .vsc-ico svg { width: 1.3rem; height: 1.3rem; }
+  .vsc-ico.on { color: #ffffff; box-shadow: inset 2px 0 0 #0078d4; }
+  .vsc-ico.spark { color: #d97757; }
+  .vsc-ico .mark, .vsc-tools .mark, .vsc-status .mark { position: absolute; top: -0.2rem; right: -0.15rem; }
+  .vsc-badge { position: absolute; right: 0.35rem; bottom: 0.3rem; min-width: 0.95rem; height: 0.95rem; padding: 0 0.2rem; border-radius: 999px; background: #0078d4; color: #fff; font-size: 0.5625rem; font-weight: 700; display: grid; place-items: center; }
+  .vsc-side { position: relative; background: #181818; border-right: 1px solid #2b2b2b; padding: 0.55rem 0.7rem; min-width: 0; }
+  .vsc-side h4 { margin: 0 0 0.55rem; font-size: 0.6875rem; font-weight: 400; letter-spacing: 0.04em; color: #bbbbbb; }
+  .vsc-field { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.45rem; border-radius: 0.25rem; background: #313131; border: 1px solid #0078d4; color: #e0e0e0; }
+  .vsc-field.dim { border-color: #3c3c3c; color: #8b8b8b; }
+  .vsc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 0.2rem; background: #0078d4; color: #fff; font-weight: 500; white-space: nowrap; }
+  .vsc-btn.ghost { background: #313131; color: #cccccc; }
+  .vsc-btn.wide { display: flex; margin-top: 0.45rem; padding: 0.3rem; }
+  .vsc-main { display: flex; flex-direction: column; min-width: 0; }
+  .vsc-tabs { display: flex; align-items: stretch; height: 2.1rem; background: #181818; border-bottom: 1px solid #2b2b2b; }
+  .vsc-tab { display: flex; align-items: center; gap: 0.35rem; padding: 0 0.8rem; border-right: 1px solid #2b2b2b; color: #9d9d9d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vsc-tab.on { background: #1f1f1f; color: #ffffff; box-shadow: inset 0 1px 0 #0078d4; }
+  .vsc-tab svg { width: 0.85rem; height: 0.85rem; color: #d97757; flex: none; }
+  .vsc-tools { position: relative; margin-left: auto; display: flex; align-items: center; padding: 0 0.6rem; color: #d97757; }
+  .vsc-tools svg { width: 1rem; height: 1rem; }
+  .vsc-status { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 1.45rem; padding: 0 0.6rem; background: #181818; border-top: 1px solid #2b2b2b; font-size: 0.6875rem; color: #cccccc; }
+  .vsc-status .right { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; padding-right: 0.5rem; }
+  .vsc-status .right svg { width: 0.7rem; height: 0.7rem; color: #d97757; }
+  .vsc-status .mark { top: -0.6rem; right: -0.7rem; }
+  /* the editor: line numbers and neutral bars, not invented code */
+  .vsc-code { padding: 0.6rem 0; display: grid; gap: 0.32rem; }
+  .vsc-code span { display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; height: 0.85rem; color: #6e7681; font: 0.6875rem/1 ui-monospace, Menlo, monospace; text-align: right; }
+  .vsc-code span::after { content: ""; height: 0.42rem; margin-left: 1rem; border-radius: 999px; background: #3a3d41; width: var(--w); }
+  .vsc-split { display: grid; grid-template-columns: 1fr 1fr; flex: 1; }
+  .vsc-split > .vsc-main + .vsc-main { border-left: 1px solid #2b2b2b; }
+  /* Claude Code pane */
+  .vsc-claude { display: flex; flex-direction: column; min-width: 0; flex: 1; background: #1f1f1f; }
+  .vsc-claude.aside { border-left: 1px solid #2b2b2b; }
+  .vsc-claude-head { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.7rem; font-size: 0.6875rem; letter-spacing: 0.03em; color: #bbbbbb; }
+  .vsc-claude-head svg { width: 0.8rem; height: 0.8rem; color: #d97757; }
+  .vsc-msgs { flex: 1; display: grid; align-content: start; gap: 0.6rem; padding: 0.7rem; }
+  .vsc-msg { position: relative; margin: 0; line-height: 1.5; }
+  .vsc-msg.me { justify-self: end; max-width: 92%; padding: 0.4rem 0.6rem; border-radius: 0.45rem; background: #2b2d31; color: #e6e6e6; }
+  .vsc-msg.ai { display: grid; grid-template-columns: 0.9rem 1fr; gap: 0.45rem; color: #d4d4d4; }
+  .vsc-msg.ai > svg { width: 0.85rem; height: 0.85rem; margin-top: 0.2rem; color: #d97757; }
+  .vsc-msg p { margin: 0; }
+  .vsc-msg p + p { margin-top: 0.35rem; }
+  .vsc-msg .q { display: grid; grid-template-columns: auto 1fr; column-gap: 0.5rem; align-items: baseline; }
+  .vsc-msg .q strong .mark { margin-left: 0.4rem; vertical-align: -0.2rem; }
+  .vsc-msg .q-n { grid-row: span 2; padding: 0.05rem 0.4rem; border-radius: 0.3rem; background: rgba(217, 119, 87, 0.16); color: #e8a58c; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+  .vsc-msg .q strong { color: #ffffff; font-weight: 600; }
+  .vsc-msg .q-body { grid-column: 2; color: #c8c8c8; }
+  .vsc-msg .rec { margin: 0.4rem 0 0 2.2rem; padding: 0.3rem 0.55rem; border-left: 2px solid #4fc1ff; border-radius: 0 0.3rem 0.3rem 0; background: rgba(79, 193, 255, 0.07); color: #e6e6e6; }
+  .vsc-msg .rec-label { display: block; color: #4fc1ff; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .vsc-msg hr { border: 0; border-top: 1px solid #333; margin: 0.45rem 0; }
+  .vsc-msg > .mark { position: absolute; left: -0.55rem; top: -0.45rem; }
+  .vsc-at { color: #4fc1ff; background: rgba(79, 193, 255, 0.12); border-radius: 0.2rem; padding: 0 0.15rem; }
+  .vsc-slash { color: #c586c0; }
+  .vsc-input { position: relative; margin: 0 0.7rem 0.7rem; padding: 0.5rem 0.6rem 0.4rem; border-radius: 0.5rem; background: #252526; border: 1px solid #3c3c3c; }
+  .vsc-input-text { min-height: 1.1rem; color: #e6e6e6; }
+  .vsc-input-text:empty::after { content: ""; display: inline-block; width: 1px; height: 0.9rem; background: #cccccc; vertical-align: middle; }
+  .vsc-input-row { display: flex; align-items: center; justify-content: space-between; margin-top: 0.35rem; color: #9d9d9d; font-size: 0.6875rem; }
+  .vsc-mode { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: #313131; color: #e6e6e6; }
+  .vsc-send { width: 1.2rem; height: 1.2rem; margin-left: auto; border-radius: 50%; background: #d97757; color: #1f1f1f; display: grid; place-items: center; font-weight: 700; }
+  /* Extensions view */
+  .vsc-ext-item { display: grid; grid-template-columns: 2rem 1fr; gap: 0.55rem; margin-top: 0.6rem; padding: 0.4rem; border-radius: 0.2rem; background: #04395e; }
+  .vsc-tile { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.35rem; background: #d97757; color: #fff; }
+  .vsc-tile svg { width: 60%; height: 60%; }
+  .vsc-tile.big { width: 4rem; height: 4rem; border-radius: 0.6rem; }
+  .vsc-ext-item b, .vsc-ext-page b { color: #ffffff; font-weight: 600; }
+  .vsc-ext-item .desc { color: #bbbbbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vsc-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.2rem; }
+  .vsc-pub { color: #3794ff; }
+  .vsc-ext-page { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; padding: 1.1rem; }
+  .vsc-ext-page b { font-size: 1.05rem; }
+  .vsc-ext-page p { margin: 0.25rem 0 0; color: #bbbbbb; }
+  .vsc-ext-page .vsc-row { justify-content: flex-start; margin-top: 0.6rem; }
+  .vsc-ext-page .vsc-btn { position: relative; padding: 0.3rem 0.9rem; }
+  .vsc-ext-page .vsc-btn .mark, .vsc-field .mark, .vsc-diff-actions .mark, .vsc-mode .mark, .vsc-menu .mark { margin-left: 0.2rem; }
+  .vsc-ver { color: #9d9d9d; }
+  /* Explorer + context menu */
+  .vsc-tree { display: grid; gap: 0.1rem; }
+  .vsc-tree span { padding: 0.1rem 0.3rem; border-radius: 0.2rem; white-space: nowrap; }
+  .vsc-tree .in { padding-left: 1.1rem; }
+  .vsc-tree .sel { background: #04395e; color: #fff; }
+  .vsc-tree .proj { font-weight: 700; font-size: 0.6875rem; letter-spacing: 0.03em; }
+  .vsc-menu { position: absolute; left: 2.6rem; top: 6.6rem; z-index: 1; display: grid; min-width: 12.5rem; padding: 0.25rem; border-radius: 0.4rem; background: #252526; border: 1px solid #454545; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+  .vsc-menu span { display: flex; align-items: center; padding: 0.2rem 0.5rem; border-radius: 0.25rem; color: #cccccc; white-space: nowrap; }
+  .vsc-menu .hl { background: #0078d4; color: #fff; }
+  /* Diff */
+  .vsc-diff { display: grid; grid-template-columns: 1fr 1fr; flex: 1; font: 0.6875rem/1.55 ui-monospace, Menlo, monospace; }
+  .vsc-diff > div { padding: 0.5rem 0; min-width: 0; overflow: hidden; }
+  .vsc-diff > div + div { border-left: 1px solid #2b2b2b; }
+  .vsc-diff .empty { display: grid; place-items: center; color: #6e7681; font-family: system-ui, sans-serif; background: repeating-linear-gradient(135deg, transparent 0 6px, #262626 6px 7px); }
+  .vsc-diff .add { display: block; padding-left: 0.6rem; white-space: pre; background: rgba(46, 160, 67, 0.18); box-shadow: inset 2px 0 0 #2ea043; }
+  .vsc-diff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.5rem 0.6rem 0.7rem; }
+  /* Source Control */
+  .vsc-scm-sec { display: flex; align-items: center; justify-content: space-between; margin-top: 0.75rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.03em; }
+  .vsc-count { min-width: 1rem; padding: 0 0.3rem; border-radius: 999px; background: #616161; color: #fff; font-size: 0.625rem; text-align: center; }
+  .vsc-file { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.3rem; padding: 0.1rem 0.3rem; white-space: nowrap; }
+  .vsc-file .dir { color: #8b8b8b; overflow: hidden; text-overflow: ellipsis; }
+  .vsc-file .u { margin-left: auto; color: #73c991; font-weight: 700; }
+  .vsc-branch { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .vsc-branch svg { width: 0.75rem; height: 0.75rem; }
+  /* narrow windows: drop the side bar, stack the panes */
+  @container (max-width: 40rem) {
+    .vsc-cols { grid-template-columns: 2.6rem minmax(0, 1fr) !important; }
+    .vsc-side { display: none; }
+    .vsc-cols > .vsc-claude.aside { grid-column: 2; border-left: 0; border-top: 1px solid #2b2b2b; }
+    .vsc-split { grid-template-columns: 1fr; }
+    .vsc-split > .vsc-main + .vsc-main { border-left: 0; border-top: 1px solid #2b2b2b; }
+  }
+
+  /* ---------- GitHub (recreated, dark) ---------- */
+  .gh-url { flex: 1; max-width: 22rem; margin: 0 auto; padding: 0.2rem 0.75rem; border-radius: 0.4rem; background: #3a3a3c; color: #e5e5e7; font: 0.75rem/1.3 system-ui, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gh-body { container-type: inline-size; background: #0d1117; color: #e6edf3; font: 0.8125rem/1.5 system-ui, -apple-system, sans-serif; padding: 0.9rem 1rem 1rem; }
+  .gh-repo { display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; }
+  .gh-repo svg { width: 1rem; height: 1rem; color: #9198a1; }
+  .gh-repo a { color: #4493f8; text-decoration: none; }
+  .gh-repo strong { color: #4493f8; }
+  .gh-nav { margin: 0.6rem -1rem 0.9rem; padding: 0 1rem; border-bottom: 1px solid #30363d; }
+  .gh-nav span { display: inline-block; padding: 0.35rem 0.2rem; box-shadow: inset 0 -2px 0 #f78166; font-weight: 600; }
+  .gh-grid { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 1rem; align-items: start; }
+  .gh-files { border: 1px solid #30363d; border-radius: 0.4rem; overflow: hidden; }
+  .gh-files > div { display: flex; align-items: center; gap: 0.5rem; padding: 0.28rem 0.75rem; border-top: 1px solid #21262d; }
+  .gh-files > div:first-child { border-top: 0; background: #151b23; color: #9198a1; font-size: 0.75rem; }
+  .gh-files svg { width: 0.9rem; height: 0.9rem; flex: none; }
+  .gh-files .d svg { color: #54aeff; }
+  .gh-files .f svg { color: #9198a1; }
+  .gh-files .more { color: #9198a1; }
+  .gh-about h5 { margin: 0 0 0.35rem; font-size: 0.875rem; }
+  .gh-about p { margin: 0 0 0.6rem; color: #e6edf3; }
+  .gh-about .lic { color: #9198a1; font-size: 0.75rem; }
+  @container (max-width: 34rem) { .gh-grid { grid-template-columns: 1fr; } }
+
+  /* ---------- Code windows: always dark, like the macOS Terminal / CodeSnap ---------- */
+  .win {
+    margin: 0;
+    --w-bg: #1d1d1f; --w-bar: #2a2a2c; --w-text: #f5f5f7; --w-dim: #8e8e93; --w-faint: #636366;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--w-bg);
+    color: var(--w-text);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.12), 0 16px 36px rgba(0, 0, 0, 0.16);
+  }
+  .win-bar {
+    display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr; align-items: center; gap: 0.5rem;
+    height: 2.25rem; padding: 0 0.5rem 0 0.8rem;
+    background: var(--w-bar);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .lights { display: flex; gap: 0.5rem; }
+  .lights i { width: 0.75rem; height: 0.75rem; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25); }
+  .lights i:nth-child(1) { background: #ff5f57; }
+  .lights i:nth-child(2) { background: #febc2e; }
+  .lights i:nth-child(3) { background: #28c840; }
+  .win-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; font-weight: 500; color: var(--w-dim); white-space: nowrap; }
+  .win-copy {
+    justify-self: end;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    border: 0; border-radius: 0.4rem; padding: 0.2rem 0.45rem;
+    background: none; color: var(--w-dim);
+    font-size: 0.75rem; font-weight: 500; cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, transform 0.1s ease-out;
+  }
+  .win-copy svg { width: 0.8rem; height: 0.8rem; }
+  .win-copy:hover { color: var(--w-text); background: rgba(255, 255, 255, 0.08); }
+  .win-copy:active { transform: scale(0.97); }
+  .win-copy.done { color: #30d158; }
+  .win pre {
+    margin: 0; padding: 0.85rem 1rem 1rem;
+    overflow-x: auto;
+    font: 0.8125rem/1.7 var(--mono);
+    tab-size: 2;
+  }
+  .win pre > span { display: block; min-height: 1.7em; }
+  .t-prompt { color: var(--w-faint); user-select: none; }
+  .t-claude { color: #ff9f0a; user-select: none; }
+  .win pre .mark { margin-left: 0.7rem; vertical-align: 0.05rem; user-select: none; }
+  .win pre > span.cmd-line { display: flex; align-items: center; gap: 1rem; }
+  .cmd-text { white-space: pre; }
+  .line-copy {
+    margin-left: auto; flex: none;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.15rem 0.45rem; border: 0; border-radius: 0.35rem;
+    background: none; color: var(--w-dim); cursor: pointer;
+    font: 500 0.75rem/1.2 system-ui, -apple-system, sans-serif;
+    transition: color 0.15s ease, background-color 0.15s ease, transform 0.1s ease-out;
+  }
+  .line-copy svg { width: 0.8rem; height: 0.8rem; }
+  .line-copy:hover { color: var(--w-text); background: rgba(255, 255, 255, 0.08); }
+  .line-copy:active { transform: scale(0.96); }
+  .line-copy.done { color: #30d158; }
+
+  /* Claude Code session in the terminal (recreated): version, model and folder above the prompt */
+  .cc { display: grid; gap: 0.8rem; padding: 0.9rem 1rem 0.85rem; font: 0.8125rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--w-text); }
+  .cc .mark { margin-left: 0.6rem; vertical-align: 0.05rem; }
+  .cc-head { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; border: 1px solid #3a3a3c; border-radius: 0.5rem; }
+  .cc-head b { color: #ffffff; font-weight: 600; }
+  .cc-head svg { width: 0.85rem; height: 0.85rem; color: #d97757; margin-right: 0.45rem; vertical-align: -0.1rem; }
+  .cc-dim { color: var(--w-dim); }
+  .cc-p { color: var(--w-faint); user-select: none; }
+  .cc-me { padding: 0.2rem 0.5rem; border-radius: 0.3rem; background: #2c2c2e; }
+  .cc-ai { padding-left: 2ch; }
+  .cc .vsc-msg .q-n { font-family: system-ui, sans-serif; }
+  .cc .vsc-msg .rec { margin-left: 3.2rem; }
+  .cc-perm { display: grid; gap: 0.15rem; padding: 0.65rem 0.85rem; border: 1px solid #5e5ce6; border-radius: 0.5rem; }
+  .cc-perm-title { color: #ffffff; font-weight: 700; }
+  .cc-perm-cmd { color: #30d158; }
+  .cc-q { margin-top: 0.35rem; color: #ffffff; }
+  .cc-opts { display: grid; justify-items: start; gap: 0.1rem; }
+  .cc-opts > span, .cc-opts .sel { padding: 0 0.45rem; border-radius: 0.25rem; color: var(--w-dim); }
+  .cc-opts .sel { background: #5e5ce6; color: #ffffff; }
+  .cc-input { padding: 0.4rem 0.6rem; border: 1px solid #48484a; border-radius: 0.4rem; color: #ffffff; }
+  .cc-foot { display: flex; align-items: center; justify-content: space-between; color: var(--w-dim); font-size: 0.75rem; }
+  .cc-mode { color: #ffffff; }
+  .t-bin { color: #30d158; }
+  .t-slash { color: #da8fff; }
+  .t-flag { color: #64d2ff; }
+  .t-str { color: #ffd60a; }
+  .t-op { color: var(--w-dim); }
+  .t-out { color: #c7c7cc; }
+  .t-c { color: var(--w-faint); }
+  .t-ln { display: inline-block; width: 1.5rem; margin-right: 1rem; text-align: right; color: #48484a; user-select: none; }
+  .t-key { color: #64d2ff; }
+  .t-val { color: #ff9f0a; }
+  .t-punc { color: var(--w-dim); }
+
+  /* ---------- Groups ---------- */
+  main { padding-bottom: 5rem; }
+  .group { margin-top: 2.5rem; }
+  .group-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .group-head h2 { margin: 0; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 700; }
+  .group-head .count {
+    font-size: 0.8125rem; font-weight: 600; color: var(--text-2);
+    background: var(--field); border-radius: 999px; padding: 0.05rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .group-head .src { flex-basis: 100%; font-size: 0.875rem; color: var(--text-3); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+  @media (min-width: 44rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 68rem) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  /* ---------- Card ---------- */
+  .card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem 1.25rem 0.75rem;
+    transition: box-shadow 0.3s ease;
+  }
+  /* Same anatomy in every card: name, summary, tags, action. On wider screens
+     each of those rows is as tall as its tallest version in any card (measured
+     in JS), so every row starts at the same height in every card of every section. */
+  .card-body { display: flex; flex-direction: column; }
+  @media (min-width: 48rem) {
+    .card-title { min-height: var(--title-h, auto); }
+    .card .resumo { min-height: var(--resumo-h, auto); }
+    .card-tags { min-height: var(--tags-h, auto); }
+  }
+  .card.is-open { box-shadow: var(--shadow-open); }
+  .card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+  .card h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font: 600 0.9375rem/1.3 var(--mono);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .card .resumo { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
+  .card-tags {
+    display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start;
+    gap: 0.375rem 0.5rem;
+    margin-top: 1rem;
+  }
+  .tag-cmd { font: 500 0.6875rem/1.5 var(--mono); color: var(--text-2); min-width: 0; }
+  .tag-cmd span { white-space: nowrap; }
+  .card-foot { display: flex; justify-content: flex-end; align-items: center; margin-top: 0.5rem; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .tag.auto { color: var(--auto-fg); background: var(--auto-bg); }
+  .tag.manual { color: var(--manual-fg); background: var(--manual-bg); }
+  .tag.auto::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; flex: none; }
+
+  .more {
+    flex: none;
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    border: 0; background: none;
+    padding: 0.35rem 0.25rem 0.35rem 0.5rem;
+    margin-right: -0.25rem;
+    border-radius: 0.5rem;
+    color: var(--accent);
+    font-size: 0.875rem; font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s ease-out, background-color 0.15s ease;
+  }
+  .more:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .more:active { transform: scale(0.97); }
+  .more svg { width: 0.75rem; height: 0.75rem; }
+
+  /* ---------- Expanding panel ---------- */
+  .panel { height: 0; overflow: hidden; visibility: hidden; }
+  .panel.is-visible { visibility: visible; }
+  .panel-inner { padding-top: 0.9rem; transform-origin: top center; }
+  .panel dl { margin: 0; padding-top: 0.9rem; border-top: 1px solid var(--sep); display: grid; gap: 0.85rem; }
+  .panel dt {
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-3);
+    display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap;
+  }
+  .panel dt .note { text-transform: none; letter-spacing: 0; font-weight: 400; font-style: italic; }
+  .panel dd { margin: 0.25rem 0 0; font-size: 0.9375rem; line-height: 1.5; }
+  .panel dd .muted { color: var(--text-2); font-size: 0.875rem; }
+
+  .prompt {
+    display: flex; align-items: flex-start; gap: 0.5rem;
+    background: var(--surface-2);
+    border-radius: 0.75rem;
+    padding: 0.6rem 0.5rem 0.6rem 0.75rem;
+  }
+  .prompt p { margin: 0; flex: 1; font-size: 0.9063rem; line-height: 1.45; }
+  .copy {
+    flex: none;
+    border: 0;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--accent);
+    border-radius: 0.45rem;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem; font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease-out;
+  }
+  .copy:active { transform: scale(0.97); }
+  /* Same look as "Mais contexto": plain accent text, no box */
+  .copy-cmd {
+    flex: none;
+    display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.3rem;
+    min-width: 5.375rem; /* fits "Copiado" too, so the title never reflows on copy */
+    margin: -0.2rem -0.25rem 0 0;
+    padding: 0.2rem 0.25rem 0.2rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--accent);
+    font-size: 0.875rem; font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s ease-out, background-color 0.15s ease, color 0.2s ease;
+  }
+  .copy-cmd:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .copy-cmd:active { transform: scale(0.97); }
+  .copy-cmd svg { width: 0.85rem; height: 0.85rem; flex: none; }
+  .copy-cmd.done { color: var(--auto-fg); }
+  .cmd { display: inline-block; padding: 0.1rem 0.4rem; border-radius: 0.35rem; background: var(--surface-2); overflow-wrap: anywhere; }
+  .path { display: block; font-size: 0.75rem; line-height: 1.5; color: var(--text-2); overflow-wrap: anywhere; word-break: break-all; }
+
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--text-2); }
+  .empty h2 { margin: 0 0 0.25rem; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--text); }
+  .empty button { margin-top: 1rem; border: 0; background: var(--field); border-radius: 999px; padding: 0.4rem 1rem; font-weight: 500; color: var(--accent); cursor: pointer; transition: transform 0.1s ease-out; }
+  .empty button:active { transform: scale(0.97); }
+
+  footer { color: var(--text-3); font-size: 0.8125rem; padding-bottom: 3rem; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  /* ---------- System preferences ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+    .panel-inner { transition: opacity 0.2s ease !important; opacity: 0; }
+    .panel.is-visible .panel-inner { opacity: 1; }
+    .seg button:active, .more:active, .copy:active, .copy-cmd:active, .empty button:active, .theme-btn:active,
+    .done-btn:active, .go-skills:active, .link-btn:active, .win-copy:active, .line-copy:active { transform: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .progress-dock { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .toolbar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 var(--sep); }
+    .toolbar::after { display: none; }
+  }
+  @media (prefers-contrast: more) {
+    .progress-dock { background: var(--surface); box-shadow: none; border: 1px solid var(--text); }
+    :root { --text-2: var(--text); --text-3: var(--text); --sep: currentColor; }
+    .toolbar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card, .stats li, .machine, .trail-end { box-shadow: none; border: 1px solid var(--text); }
+    .step-node { box-shadow: inset 0 0 0 2px var(--text); }
+    .tag, .search input, .seg, .theme-icon { box-shadow: inset 0 0 0 1px currentColor; }
+  }
+</style>
+</head>
+<body>
+  <header class="hero wrap">
+    <div class="stack" id="hero-copy">
+      <!-- the trail's two variants (one per level) are added by the script -->
+      <div class="hero-variant" data-for="vscode">
+        <h1 id="vs-hero-title"></h1>
+        <p id="vs-hero-text"></p>
+      </div>
+      <div class="hero-variant" data-for="skills">
+        <h1>Skills instaladas</h1>
+        <p>As skills pessoais e os plugins do Claude Code nesta máquina. Nome, descrição e forma de uso vêm do frontmatter de cada SKILL.md.</p>
+      </div>
+    </div>
+    <div class="stack hero-meta">
+      <div class="hero-variant" data-for="trilha">
+        <div class="seg" id="level" role="group" aria-label="Nível da trilha">
+          <span class="seg-thumb" id="level-thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="hero-variant" data-for="vscode">
+        <ul class="stats" id="stats-vscode"></ul>
+      </div>
+      <div class="hero-variant" data-for="skills">
+        <ul class="stats" id="stats"></ul>
+      </div>
+    </div>
+    <div class="tabs-row">
+      <div class="seg seg-lg" id="tabs" role="tablist" aria-label="Seções da página">
+        <span class="seg-thumb" id="tabs-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" id="tab-trilha" data-tab="trilha" aria-controls="panel-trilha" aria-selected="true">Trilha de instalação</button>
+        <button type="button" role="tab" id="tab-vscode" data-tab="vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
+        <button type="button" role="tab" id="tab-skills" data-tab="skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Skills <span class="tab-count" id="tab-count"></span></button>
+      </div>
+      <button type="button" class="theme-btn" id="theme">
+        <span class="theme-label"><span class="when-light">Modo claro</span><span class="when-dark">Modo noturno</span></span>
+        <span class="theme-icon" aria-hidden="true">
+          <svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.75v1.9M10 16.35v1.9M1.75 10h1.9M16.35 10h1.9M4.17 4.17l1.34 1.34M14.49 14.49l1.34 1.34M4.17 15.83l1.34-1.34M14.49 5.51l1.34-1.34"/></svg>
+          <svg class="moon" viewBox="0 0 20 20" fill="currentColor"><path d="M16.9 12.6A7.25 7.25 0 0 1 7.4 3.1a.6.6 0 0 0-.8-.72A7.9 7.9 0 1 0 17.62 13.4a.6.6 0 0 0-.72-.8Z"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- On wide screens the current guide's progress lives here: beside the title, then following the scroll. -->
+  <div class="progress-dock" id="progress-dock" hidden></div>
+
+  <main id="main">
+  <!-- ============ Tab 1: install trail ============ -->
+  <section class="trail wrap" id="panel-trilha" role="tabpanel" aria-labelledby="tab-trilha" tabindex="-1">
+    <div class="trail-head" id="trail-head">
+      <div class="progress" data-guide="trilha" data-home="trail-head">
+        <div class="progress-top">
+          <span id="progress-text"></span>
+          <button type="button" class="link-btn" id="progress-reset">Recomeçar</button>
+        </div>
+        <div class="progress-track" id="progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="progress-text"><span class="progress-fill" id="progress-fill"></span></div>
+      </div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="trail-end" id="trail-end">
+      <p id="trail-end-text"></p>
+      <button type="button" class="go-skills" id="go-skills"></button>
+    </div>
+  </section>
+
+  <!-- ============ Tab 2: Claude Code in VS Code (visual guide) ============ -->
+  <section class="trail wrap" id="panel-vscode" role="tabpanel" aria-labelledby="tab-vscode" tabindex="-1" hidden>
+    <div class="trail-head" id="vs-trail-head">
+      <div class="progress" data-guide="vscode" data-home="vs-trail-head">
+        <div class="progress-top">
+          <span id="vs-progress-text"></span>
+          <button type="button" class="link-btn" id="vs-progress-reset">Recomeçar</button>
+        </div>
+        <div class="progress-track" id="vs-progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="vs-progress-text"><span class="progress-fill" id="vs-progress-fill"></span></div>
+      </div>
+    </div>
+    <ol class="steps" id="vs-steps"></ol>
+    <div class="trail-end" id="vs-trail-end">
+      <p id="vs-trail-end-text"></p>
+      <button type="button" class="go-skills" id="vs-go-skills"></button>
+    </div>
+  </section>
+
+  <!-- ============ Tab 3: installed skills ============ -->
+  <div id="panel-skills" role="tabpanel" aria-labelledby="tab-skills" hidden>
+  <div class="toolbar" id="toolbar">
+    <div class="wrap">
+      <label class="search">
+        <span class="sr-only">Buscar skills</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+        <input type="search" id="q" placeholder="Buscar por nome ou assunto" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <div class="seg" id="seg" role="group" aria-label="Filtrar por tipo">
+        <span class="seg-thumb" id="seg-thumb" aria-hidden="true"></span>
+        <button type="button" data-filter="all" aria-pressed="true">Todas</button>
+        <button type="button" data-filter="auto" aria-pressed="false">Automáticas</button>
+        <button type="button" data-filter="manual" aria-pressed="false">Manuais</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="wrap" id="skills-body">
+    <div id="groups"></div>
+    <div class="empty" id="empty" hidden>
+      <h2>Nenhuma skill encontrada</h2>
+      <p id="empty-msg"></p>
+      <button type="button" id="clear">Limpar busca e filtro</button>
+    </div>
+  </div>
+  </div>
+  </main>
+
+  <footer class="wrap" id="foot"></footer>
+
+<script type="application/json" id="skills-data">__DATA__</script>
+<script>
+(() => {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('skills-data').textContent);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ================================================================
+     Spring — Apple-style parameters (dampingRatio + response).
+     Animates from the current (presentation) value and keeps its
+     velocity when retargeted, so any animation can be interrupted.
+     ================================================================ */
+  class Spring {
+    constructor({ value = 0, dampingRatio = 1, response = 0.35, precision = 0.5, onUpdate, onRest }) {
+      this.x = value; this.v = 0; this.target = value;
+      this.zeta = dampingRatio; this.response = response; this.precision = precision;
+      this.onUpdate = onUpdate; this.onRest = onRest;
+      this.raf = 0; this.last = 0;
+      this.tick = this.tick.bind(this);
+    }
+    get running() { return this.raf !== 0; }
+    jump(value) { this.stop(); this.x = this.target = value; this.v = 0; this.onUpdate?.(this.x); }
+    to(target) {
+      this.target = target;
+      if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); }
+    }
+    stop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
+    tick(now) {
+      const k = (2 * Math.PI / this.response) ** 2;
+      const c = 4 * Math.PI * this.zeta / this.response;
+      let dt = Math.min((now - this.last) / 1000, 1 / 20);
+      this.last = now;
+      const h = 1 / 480; // fixed sub-steps keep the integration stable at any frame rate
+      while (dt > 0) {
+        const s = Math.min(h, dt);
+        const a = -k * (this.x - this.target) - c * this.v;
+        this.v += a * s;
+        this.x += this.v * s;
+        dt -= s;
+      }
+      if (Math.abs(this.x - this.target) < this.precision && Math.abs(this.v) < this.precision * 2) {
+        this.x = this.target; this.v = 0; this.raf = 0;
+        this.onUpdate?.(this.x);
+        this.onRest?.(this.x);
+        return;
+      }
+      this.onUpdate?.(this.x);
+      this.raf = requestAnimationFrame(this.tick);
+    }
+  }
+
+  /* ================================================================
+     Data helpers
+     ================================================================ */
+  const fold = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const el = (tag, props = {}, ...children) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('aria-') || k.startsWith('data-') || k === 'role' || k === 'id' || k === 'type' || k === 'title') n.setAttribute(k, v);
+      else n[k] = v;
+    }
+    for (const c of children) if (c != null) n.append(c);
+    return n;
+  };
+  const svg = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
+  const ICON_COPY = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="7.5" height="7.5" rx="1.75"/><path d="M9.5 2.5V2.25A1.25 1.25 0 0 0 8.25 1H2.25A1.25 1.25 0 0 0 1 2.25v6A1.25 1.25 0 0 0 2.25 9.5H2.5"/></svg>';
+  const ICON_CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>';
+  const chevron = () => svg('<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>');
+
+  const total = DATA.skills.length;
+  const autoCount = DATA.skills.filter((s) => !s.manual).length;
+
+  document.getElementById('stats').append(
+    el('li', {}, el('strong', { text: String(total) }), ' skills'),
+    el('li', {}, el('strong', { text: String(autoCount) }), ' automáticas'),
+    el('li', {}, el('strong', { text: String(total - autoCount) }), ' manuais'),
+    el('li', {}, el('strong', { text: String(DATA.groups.length) }), ' origens'),
+  );
+  document.getElementById('foot').textContent =
+    `Dados extraídos em ${new Date(DATA.generatedAt).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}. ` +
+    'Os exemplos de prompt são montados a partir dos gatilhos de cada descrição.';
+
+  /* ================================================================
+     Render
+     ================================================================ */
+  const cards = [];
+  const groupsRoot = document.getElementById('groups');
+
+  for (const g of DATA.groups) {
+    const items = DATA.skills.filter((s) => s.group === g.id);
+    if (!items.length) continue;
+    const count = el('span', { class: 'count', text: String(items.length) });
+    const grid = el('div', { class: 'grid' });
+    const headingId = 'g-' + g.id;
+    const section = el('section', { class: 'group', 'aria-labelledby': headingId },
+      el('div', { class: 'group-head' },
+        el('h2', { id: headingId, text: g.title }),
+        count,
+        el('span', { class: 'src', text: g.source }),
+      ),
+      grid,
+    );
+    groupsRoot.append(section);
+    g.dom = { section, count, cards: [] };
+
+    for (const s of items) {
+      const card = buildCard(s);
+      grid.append(card.node);
+      cards.push(card);
+      g.dom.cards.push(card);
+    }
+  }
+
+  function buildCard(s) {
+    const pid = 'p-' + s.id;
+    const tag = s.manual
+      ? el('span', { class: 'tag manual', title: 'Só roda quando você digita ' + s.command }, 'manual')
+      : el('span', { class: 'tag auto', title: 'O Claude aciona sozinho quando o assunto combina' }, 'automática');
+    // Long commands may only break after the "plugin:" prefix, never inside a word.
+    const cmdLine = s.manual
+      ? el('code', { class: 'tag-cmd' }, ...s.command.split(/(?<=:)/).map((part) => el('span', { text: part })))
+      : null;
+
+    const button = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', 'aria-controls': pid },
+      el('span', { text: 'Mais contexto' }), chevron());
+    const icon = button.querySelector('svg');
+
+    const copyBtn = el('button', { class: 'copy', type: 'button', text: 'Copiar', 'aria-label': 'Copiar exemplo de prompt de ' + s.name });
+    const cmdBtn = el('button', { class: 'copy-cmd', type: 'button', title: 'Copiar ' + s.command, 'aria-label': 'Copiar o comando ' + s.command },
+      svg(ICON_COPY), el('span', { text: 'Copiar' }));
+    const usage = s.manual
+      ? 'Só roda quando você digita o comando: o frontmatter tem disable-model-invocation: true.'
+      : 'O Claude aciona sozinho quando o assunto combina com a descrição. Você também pode chamar pelo comando.';
+
+    const inner = el('div', { class: 'panel-inner' },
+      el('dl', {},
+        el('div', {}, el('dt', { text: 'Quando usar' }), el('dd', { text: s.quandoUsar })),
+        el('div', {},
+          el('dt', {}, 'Exemplo de prompt', el('span', { class: 'note', text: 'baseado na descrição' })),
+          el('dd', {}, el('div', { class: 'prompt' }, el('p', { text: s.exemplo }), copyBtn)),
+        ),
+        el('div', {},
+          el('dt', { text: 'Comando' }),
+          el('dd', {},
+            el('code', { class: 'cmd', text: s.command + (s.argumentHint ? ' <' + s.argumentHint + '>' : '') }),
+            el('div', { class: 'muted', text: usage }),
+          ),
+        ),
+        el('div', {}, el('dt', { text: 'Arquivo' }), el('dd', {}, el('code', { class: 'path', text: s.path }))),
+      ),
+    );
+    const panel = el('div', { class: 'panel', id: pid, role: 'region', 'aria-label': 'Mais contexto sobre ' + s.name }, inner);
+
+    const node = el('article', { class: 'card', 'data-id': s.id },
+      el('div', { class: 'card-body' },
+        el('div', { class: 'card-title' }, el('h3', { text: s.name }), cmdBtn),
+        el('p', { class: 'resumo', text: s.resumo }),
+        el('div', { class: 'card-tags' }, tag, cmdLine),
+        el('div', { class: 'card-foot' }, button),
+      ),
+      panel,
+    );
+
+    const card = { s, node, panel, inner, button, icon, open: false, haystack: fold([s.name, s.command, s.resumo, s.quandoUsar, s.description].join(' ')) };
+
+    // Height spring: critically damped (no momentum behind a tap → no bounce).
+    card.spring = new Spring({
+      dampingRatio: 1,
+      response: 0.35,
+      onUpdate: (h) => paintPanel(card, h),
+      onRest: (h) => {
+        if (card.open) { panel.style.height = 'auto'; }
+        else { panel.classList.remove('is-visible'); panel.style.height = '0px'; }
+      },
+    });
+
+    button.addEventListener('click', () => toggle(card));
+    copyBtn.addEventListener('click', () => copy(s.exemplo, copyBtn));
+    cmdBtn.addEventListener('click', () => copyCommand(s.command, cmdBtn));
+    return card;
+  }
+
+  function paintPanel(card, h) {
+    const full = card.full || 1;
+    const p = Math.max(0, Math.min(1, h / full));
+    card.panel.style.height = Math.max(0, h) + 'px';
+    // Content arrives with the surface: fades in and settles from slightly above.
+    card.inner.style.opacity = String(p);
+    card.inner.style.transform = `translateY(${(1 - p) * -0.5}rem)`;
+    card.icon.style.transform = `rotate(${p * 180}deg)`;
+  }
+
+  function toggle(card, force) {
+    const open = force ?? !card.open;
+    if (open === card.open) return;
+    card.open = open;
+    card.button.setAttribute('aria-expanded', String(open));
+    card.button.firstChild.textContent = open ? 'Menos contexto' : 'Mais contexto';
+    card.node.classList.toggle('is-open', open);
+    const { panel, inner, spring } = card;
+
+    if (reduceMotion.matches) {
+      spring.stop();
+      inner.style.transform = inner.style.opacity = '';
+      card.icon.style.transform = open ? 'rotate(180deg)' : '';
+      if (open) {
+        panel.style.height = 'auto';
+        panel.classList.add('is-visible'); // CSS cross-fades the content
+      } else {
+        panel.classList.remove('is-visible');
+        panel.style.height = '0px';
+      }
+      return;
+    }
+
+    panel.classList.add('is-visible');
+    card.full = inner.getBoundingClientRect().height; // exact, not rounded: no snap at rest
+    if (!spring.running) {
+      // Start from what is on screen right now, never from the logical value.
+      spring.x = panel.getBoundingClientRect().height;
+      spring.v = 0;
+      panel.style.height = spring.x + 'px';
+    }
+    // If it is mid-flight, retarget only: position and velocity carry over.
+    spring.to(open ? card.full : 0);
+  }
+
+  async function writeClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = el('textarea', { value: text });
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+  }
+
+  async function copyCommand(text, btn) {
+    await writeClipboard(text);
+    btn.replaceChildren(svg(ICON_CHECK), el('span', { text: 'Copiado' }));
+    btn.classList.add('done');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => {
+      btn.replaceChildren(svg(ICON_COPY), el('span', { text: 'Copiar' }));
+      btn.classList.remove('done');
+    }, 1500);
+  }
+
+  async function copy(text, btn) {
+    await writeClipboard(text);
+    btn.textContent = 'Copiado';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+  }
+
+  /* ================================================================
+     Filtering (search + type)
+     ================================================================ */
+  const q = document.getElementById('q');
+  const status = document.getElementById('status');
+  const empty = document.getElementById('empty');
+  const emptyMsg = document.getElementById('empty-msg');
+  const state = { query: '', filter: 'all' };
+  const filterLabel = { all: '', auto: 'automáticas', manual: 'manuais' };
+
+  function apply() {
+    const terms = fold(state.query).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const g of DATA.groups) {
+      if (!g.dom) continue;
+      let n = 0;
+      for (const c of g.dom.cards) {
+        const typeOk = state.filter === 'all' || (state.filter === 'manual') === c.s.manual;
+        const textOk = terms.every((t) => c.haystack.includes(t));
+        const ok = typeOk && textOk;
+        c.node.hidden = !ok;
+        if (ok) n++;
+      }
+      g.dom.section.hidden = n === 0;
+      g.dom.count.textContent = n === g.dom.cards.length ? String(n) : `${n} de ${g.dom.cards.length}`;
+      shown += n;
+    }
+    const filtered = state.query || state.filter !== 'all';
+    status.textContent = filtered ? `${shown} de ${total} skills` : `${total} skills`;
+    empty.hidden = shown !== 0;
+    if (!shown) {
+      const parts = [];
+      if (state.query) parts.push(`para “${state.query.trim()}”`);
+      if (state.filter !== 'all') parts.push(`entre as ${filterLabel[state.filter]}`);
+      emptyMsg.textContent = `Nada ${parts.join(' ')}.`;
+    }
+  }
+
+  q.addEventListener('input', () => { state.query = q.value; apply(); });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && q.value) { e.preventDefault(); q.value = ''; state.query = ''; apply(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    const typing = t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable;
+    if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (currentTab !== 'skills') setTab('skills');
+      q.focus();
+    }
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    q.value = ''; state.query = ''; setFilter('all'); q.focus();
+  });
+
+  /* ---------- Segmented controls with a spring-driven thumb ----------
+     Used by the type filter and by the page tabs. Two independent springs
+     (position and width) so neither lags the other. */
+  function makeThumb(thumbEl) {
+    const paint = () => {
+      thumbEl.style.transform = `translateX(${x.x}px)`;
+      thumbEl.style.width = w.x + 'px';
+    };
+    const x = new Spring({ dampingRatio: 1, response: 0.3, precision: 0.25, onUpdate: paint });
+    const w = new Spring({ dampingRatio: 1, response: 0.3, precision: 0.25, onUpdate: paint });
+    return (button, animate) => {
+      if (!button.offsetWidth) return; // inside a hidden tab: placed again once shown
+      if (animate && !reduceMotion.matches) { x.to(button.offsetLeft); w.to(button.offsetWidth); }
+      else { x.jump(button.offsetLeft); w.jump(button.offsetWidth); }
+    };
+  }
+
+  const seg = document.getElementById('seg');
+  const segButtons = [...seg.querySelectorAll('button')];
+  const moveSegThumb = makeThumb(document.getElementById('seg-thumb'));
+  const placeThumb = (animate) => moveSegThumb(segButtons.find((b) => b.dataset.filter === state.filter), animate);
+  function setFilter(f) {
+    state.filter = f;
+    for (const b of segButtons) b.setAttribute('aria-pressed', String(b.dataset.filter === f));
+    placeThumb(true);
+    apply();
+  }
+  // Commit on press: feedback starts the instant the pointer goes down.
+  seg.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button');
+    if (b && e.button === 0) setFilter(b.dataset.filter);
+  });
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.filter !== state.filter) setFilter(b.dataset.filter); // keyboard activation
+  });
+  seg.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const i = segButtons.findIndex((b) => b.dataset.filter === state.filter);
+    const next = segButtons[(i + (e.key === 'ArrowRight' ? 1 : segButtons.length - 1)) % segButtons.length];
+    next.focus(); setFilter(next.dataset.filter);
+  });
+
+  /* ================================================================
+     Install trail
+     ================================================================ */
+  const TRAIL = DATA.trail;
+  const ICON_SHIELD = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.75 3 4v4.6c0 3.6 2.55 6.55 6 7.65 3.45-1.1 6-4.05 6-7.65V4L9 1.75Z"/><path d="m6.4 9 1.8 1.8 3.4-3.6" stroke-linecap="round"/></svg>';
+  const ICON_READY = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="7.25"/><path d="m5.75 9.25 2.2 2.2 4.3-4.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_WARN = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.7 2.75a1.5 1.5 0 0 1 2.6 0l5.95 10.3a1.5 1.5 0 0 1-1.3 2.25H3.05a1.5 1.5 0 0 1-1.3-2.25Z"/><path d="M9 6.9v3.3"/><path d="M9 12.6v.1" stroke-width="2"/></svg>';
+  const ICON_HELP = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="7.25"/><path d="M6.9 6.9a2.15 2.15 0 1 1 3 1.97c-.55.25-.9.72-.9 1.3v.33"/><path d="M9 12.9v.1" stroke-width="2"/></svg>';
+  const ICON_MAC = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="9.5" rx="1.5"/><path d="M6.5 15.5h5M9 12.5v3" stroke-linecap="round"/></svg>';
+  const ICON_STEP_DONE = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 9.5 3.2 3.2L14 5.5"/></svg>';
+
+  /* ---------- Code windows ---------- */
+  // Terminal command: binary in green, flags in cyan, strings in yellow, pipes dimmed.
+  function shellTokens(cmd) {
+    const out = [];
+    let expectBin = true;
+    for (const tok of cmd.match(/"[^"]*"|'[^']*'|\s+|[^\s]+/g) ?? []) {
+      let cls = null;
+      if (/^\s+$/.test(tok)) cls = null;
+      else if (tok === '|' || tok === '&&') { cls = 't-op'; expectBin = true; out.push(el('span', { class: cls, text: tok })); continue; }
+      else if (expectBin) { cls = 't-bin'; expectBin = false; }
+      else if (/^["']/.test(tok) || tok.includes('://')) cls = 't-str';
+      else if (tok.startsWith('-')) cls = 't-flag';
+      out.push(cls ? el('span', { class: cls, text: tok }) : tok);
+    }
+    return out;
+  }
+  // Claude Code input: the slash command stands out, its arguments stay plain.
+  function claudeTokens(cmd) {
+    const m = cmd.match(/^(\/\S+)(.*)$/);
+    return m ? [el('span', { class: 't-slash', text: m[1] }), m[2]] : [cmd];
+  }
+  // JSON in the editor window: keys, string values, punctuation.
+  function jsonTokens(line) {
+    const out = [];
+    let last = 0;
+    for (const m of line.matchAll(/("(?:[^"\\]|\\.)*")(\s*:)?|([{}[\],])/g)) {
+      if (m.index > last) out.push(line.slice(last, m.index));
+      if (m[1]) {
+        out.push(el('span', { class: m[2] ? 't-key' : 't-val', text: m[1] }));
+        if (m[2]) out.push(el('span', { class: 't-punc', text: m[2] }));
+      } else out.push(el('span', { class: 't-punc', text: m[3] }));
+      last = m.index + m[0].length;
+    }
+    if (last < line.length) out.push(line.slice(last));
+    return out;
+  }
+
+  /* ---------- Recreated screens: VS Code and GitHub ----------
+     Layout from the official VS Code page; names, versions and files from this machine.
+     Numbered markers point at what the step's legend names. */
+  const VI = {
+    files: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4 1.75h4.75L12 5v9.25H4Z"/><path d="M8.75 1.75V5H12"/></svg>',
+    search: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="9.5" cy="6.5" r="4"/><path d="M6.6 9.4 2.25 13.75"/></svg>',
+    scm: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="5" cy="3.25" r="1.5"/><circle cx="5" cy="12.75" r="1.5"/><circle cx="11.5" cy="5.25" r="1.5"/><path d="M5 4.75v6.5M11.5 6.75c0 3-6.5 2.5-6.5 4.5"/></svg>',
+    ext: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2 6.5h4v4H2zM6 10.5h4v4H6zM2 10.5h4v4H2zM9.25 1.75h4v4h-4z"/></svg>',
+    spark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2"/></svg>',
+    branch: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="5.5" r="1.5"/><path d="M5 5v6M11 7c0 2.5-6 2-6 4"/></svg>',
+    repo: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.49 2.49 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.5 2.5 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.09a.25.25 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>',
+    dir: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.22.78 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1Z"/></svg>',
+    file: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M3.5 1.75h5.25L12.5 5.5v8.75h-9Z"/><path d="M8.75 1.75V5.5h3.75"/></svg>',
+  };
+  const mark = (n) => el('span', { class: 'mark', 'aria-hidden': 'true', text: String(n) });
+  function activityBar(on, { spark = true, marks = {}, badge = {} } = {}) {
+    const keys = ['files', 'search', 'scm', 'ext', ...(spark ? ['spark'] : [])];
+    return el('div', { class: 'vsc-act' }, ...keys.map((k) => el('span', { class: `vsc-ico${k === on ? ' on' : ''}${k === 'spark' ? ' spark' : ''}` },
+      svg(VI[k]), badge[k] ? el('span', { class: 'vsc-badge', text: badge[k] }) : null, marks[k] ? mark(marks[k]) : null)));
+  }
+  const vTab = (label, { on = true, spark = false } = {}) => el('span', { class: 'vsc-tab' + (on ? ' on' : '') }, spark ? svg(VI.spark) : null, label);
+  function statusBar({ claude = true, branch = false, markClaude } = {}) {
+    return el('div', { class: 'vsc-status' },
+      branch ? el('span', { class: 'vsc-branch' }, svg(VI.branch), 'main') : el('span'),
+      claude ? el('span', { class: 'right' }, svg(VI.spark), 'Claude Code', markClaude ? mark(markClaude) : null) : null);
+  }
+  // Chat text: a leading /command and @references stand out.
+  function chatText(text) {
+    const out = [];
+    for (const piece of text.split(/(^\/[\w:-]+|@[\w./#-]+)/)) {
+      if (!piece) continue;
+      if (piece.startsWith('/')) out.push(el('span', { class: 'vsc-slash', text: piece }));
+      else if (piece.startsWith('@')) out.push(el('span', { class: 'vsc-at', text: piece }));
+      else out.push(piece);
+    }
+    return out;
+  }
+  function claudePane(chat = [], { pedido = '', mode = null, marks = {}, aside = false } = {}) {
+    const msgs = chat.map((m, i) => {
+      const n = marks['msg' + i];
+      if (m.de === 'voce') return el('p', { class: 'vsc-msg me' }, n ? mark(n) : null, ...chatText(m.texto));
+      const body = m.perguntas
+        ? m.perguntas.flatMap((q, j) => [
+          j ? el('hr') : null,
+          el('p', { class: 'q' },
+            el('span', { class: 'q-n', text: `Q${j + 1}` }),
+            el('strong', {}, q.titulo, j === 0 && marks.q0 ? mark(marks.q0) : null),
+            el('span', { class: 'q-body', text: q.texto })),
+          el('p', { class: 'rec' }, el('span', { class: 'rec-label', text: 'Recomendado' }), q.recomendado),
+        ])
+        : [el('p', { text: m.texto })];
+      return el('div', { class: 'vsc-msg ai' }, svg(VI.spark), el('div', {}, ...body));
+    });
+    return el('div', { class: 'vsc-claude' + (aside ? ' aside' : '') },
+      aside ? el('div', { class: 'vsc-claude-head' }, svg(VI.spark), 'CLAUDE CODE') : null,
+      el('div', { class: 'vsc-msgs' }, ...msgs),
+      el('div', { class: 'vsc-input' },
+        el('div', { class: 'vsc-input-text' }, ...(pedido ? chatText(pedido) : [])), marks.pedido ? mark(marks.pedido) : null,
+        el('div', { class: 'vsc-input-row' },
+          mode ? el('span', { class: 'vsc-mode' }, mode, marks.mode ? mark(marks.mode) : null) : null,
+          el('span', { class: 'vsc-send', text: '↑' }))));
+  }
+  const codeBars = (widths) => el('div', { class: 'vsc-code', 'aria-hidden': 'true' },
+    ...widths.map((w, i) => el('span', { text: String(i + 1), style: `--w:${w}%` })));
+
+  const SCREENS = {
+    extensoes() {
+      const x = DATA.machine.extension;
+      return {
+        title: `Extension: ${x.displayName} — meu-projeto`,
+        cols: '2.6rem 15rem minmax(0, 1fr)',
+        parts: [
+          activityBar('ext', { spark: false, marks: { ext: 1 } }),
+          el('div', { class: 'vsc-side' }, el('h4', { text: 'EXTENSIONS' }),
+            el('div', { class: 'vsc-field' }, 'Claude Code', mark(2)),
+            el('div', { class: 'vsc-ext-item' }, el('span', { class: 'vsc-tile' }, svg(VI.spark)),
+              el('div', { style: 'min-width:0' }, el('b', { text: x.displayName }), el('div', { class: 'desc', text: x.description }),
+                el('div', { class: 'vsc-row' }, el('span', { class: 'vsc-pub', text: x.publisher }), el('span', { class: 'vsc-btn', text: 'Install' }))))),
+          el('div', { class: 'vsc-main' },
+            el('div', { class: 'vsc-tabs' }, vTab('Extension: ' + x.displayName)),
+            el('div', { class: 'vsc-ext-page' }, el('span', { class: 'vsc-tile big' }, svg(VI.spark)),
+              el('div', {}, el('b', { text: x.displayName }), el('p', {}, el('span', { class: 'vsc-pub', text: x.publisher })),
+                el('p', { text: x.description }),
+                el('div', { class: 'vsc-row' }, el('span', { class: 'vsc-btn' }, 'Install', mark(3)), el('span', { class: 'vsc-ver', text: 'v' + x.version }))))),
+        ],
+        status: statusBar({ claude: false }),
+      };
+    },
+    abrir() {
+      return {
+        title: 'README.md — meu-projeto',
+        cols: '2.6rem minmax(0, 1fr)',
+        parts: [
+          activityBar('files', { marks: { spark: 2 } }),
+          el('div', { class: 'vsc-split' },
+            el('div', { class: 'vsc-main' },
+              el('div', { class: 'vsc-tabs' }, vTab('README.md'), el('span', { class: 'vsc-tools' }, svg(VI.spark), mark(1))),
+              codeBars([46, 72, 0, 64, 88, 58, 0, 70, 40])),
+            el('div', { class: 'vsc-main' }, el('div', { class: 'vsc-tabs' }, vTab('Claude Code', { spark: true })), claudePane())),
+        ],
+        status: statusBar({ markClaude: 3 }),
+      };
+    },
+    mencao(w) {
+      return {
+        title: 'Claude Code — meu-projeto',
+        cols: '2.6rem 13rem minmax(0, 1fr)',
+        parts: [
+          activityBar('files'),
+          el('div', { class: 'vsc-side' }, el('h4', { text: 'EXPLORER' }),
+            el('div', { class: 'vsc-tree' },
+              el('span', { class: 'proj', text: '⌄ MEU-PROJETO' }), el('span', { text: '⌄ src' }),
+              el('span', { class: 'in sel', text: 'auth.js' }), el('span', { class: 'in', text: 'AuthService.ts' }), el('span', { class: 'in', text: 'app.ts' })),
+            el('div', { class: 'vsc-menu' }, el('span', { text: 'Open to the Side' }),
+              el('span', { class: 'hl' }, 'Claude Code: Add to Chat', mark(2)), el('span', { text: 'Copy Path' }))),
+          el('div', { class: 'vsc-main' }, el('div', { class: 'vsc-tabs' }, vTab('Claude Code', { spark: true })),
+            claudePane([], { pedido: w.pedido, marks: { pedido: 1 } })),
+        ],
+        status: statusBar(),
+      };
+    },
+    diff(w) {
+      const name = w.arquivo.split('/').pop();
+      return {
+        title: `${name} — meu-projeto`,
+        cols: '2.6rem minmax(0, 1fr) 15rem',
+        copy: { text: w.codigo, what: 'o arquivo ' + w.arquivo },
+        parts: [
+          activityBar('files'),
+          el('div', { class: 'vsc-main' },
+            el('div', { class: 'vsc-tabs' }, vTab(`${name} (antes ↔ depois)`)),
+            el('div', { class: 'vsc-diff' },
+              el('div', { class: 'empty', text: 'arquivo novo' }),
+              el('div', {}, ...w.codigo.split('\n').map((l) => el('span', { class: 'add' }, ...jsonTokens(l))))),
+            el('div', { class: 'vsc-diff-actions' },
+              el('span', { class: 'vsc-btn', text: 'Accept this change' }), el('span', { class: 'vsc-btn ghost', text: 'Reject this change' }), mark(2))),
+          claudePane(w.chat, { mode: 'Manual', marks: { mode: 1 }, aside: true }),
+        ],
+        status: statusBar(),
+      };
+    },
+    git(w) {
+      const parts = w.arquivo.split('/');
+      return {
+        title: 'Source Control — meu-projeto',
+        cols: '2.6rem 14rem minmax(0, 1fr)',
+        parts: [
+          activityBar('scm', { badge: { scm: '1' } }),
+          el('div', { class: 'vsc-side' }, el('h4', { text: 'SOURCE CONTROL' }),
+            el('div', { class: 'vsc-field dim', text: "Message (⌘Enter to commit on 'main')" }),
+            el('span', { class: 'vsc-btn wide', text: '✓ Commit' }),
+            el('div', { class: 'vsc-scm-sec' }, el('span', {}, 'Changes ', mark(2)), el('span', { class: 'vsc-count', text: '1' })),
+            el('div', { class: 'vsc-file' }, el('span', { text: parts.pop() }), el('span', { class: 'dir', text: parts.join('/') }), el('span', { class: 'u', text: 'U' }))),
+          el('div', { class: 'vsc-main' }, el('div', { class: 'vsc-tabs' }, vTab('Claude Code', { spark: true })),
+            claudePane(w.chat, { marks: { msg0: 1 } })),
+        ],
+        status: statusBar({ branch: true }),
+      };
+    },
+    chat(w) {
+      return {
+        title: 'Claude Code — meu-projeto',
+        cols: '2.6rem minmax(0, 1fr)',
+        parts: [
+          activityBar('spark'),
+          el('div', { class: 'vsc-main' }, el('div', { class: 'vsc-tabs' }, vTab('Claude Code', { spark: true })),
+            claudePane(w.chat, { marks: { msg0: 1, q0: 2 } })),
+        ],
+        status: statusBar(),
+      };
+    },
+  };
+  function windowFrame(kind, title, body, { copy, center } = {}) {
+    let copyBtn = null;
+    if (copy) {
+      copyBtn = el('button', { class: 'win-copy', type: 'button', 'aria-label': 'Copiar ' + copy.what, title: 'Copiar ' + copy.what },
+        svg(ICON_COPY), el('span', { text: 'Copiar' }));
+      copyBtn.addEventListener('click', () => copyCommand(copy.text, copyBtn));
+    }
+    return el('figure', { class: 'win', 'data-kind': kind, 'aria-label': title },
+      el('div', { class: 'win-bar' },
+        el('span', { class: 'lights', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
+        center ?? el('span', { class: 'win-title', text: title, 'aria-hidden': 'true' }),
+        copyBtn ?? el('span')),
+      body);
+  }
+  function buildVSCode(w) {
+    const sc = SCREENS[w.tela](w);
+    return windowFrame('vscode', sc.title,
+      el('div', { class: 'vsc-body' }, el('div', { class: 'vsc-cols', style: `grid-template-columns:${sc.cols}` }, ...sc.parts), sc.status),
+      { copy: sc.copy });
+  }
+  function buildGitHub(w) {
+    const p = DATA.machine.plugins.find((x) => x.name === w.plugin);
+    const [owner, repo] = p.source.split('/');
+    const MAX = 6;
+    const rows = p.tree.slice(0, MAX).map((t) => el('div', { class: t.dir ? 'd' : 'f' }, svg(t.dir ? VI.dir : VI.file), t.name));
+    if (p.tree.length > MAX) rows.push(el('div', { class: 'more', text: `+ ${p.tree.length - MAX} itens` }));
+    return windowFrame('github', `github.com/${p.source}`,
+      el('div', { class: 'gh-body' },
+        el('div', { class: 'gh-repo' }, svg(VI.repo), el('span', {}, owner, ' / ', el('strong', { text: repo }))),
+        el('div', { class: 'gh-nav' }, el('span', { text: 'Code' })),
+        el('div', { class: 'gh-grid' },
+          el('div', { class: 'gh-files' }, el('div', {}, `Versão instalada ${p.version}`, p.sha ? ` · ${p.sha.slice(0, 7)}` : ''), ...rows),
+          el('div', { class: 'gh-about' }, el('h5', { text: 'Descrição do plugin' }), el('p', { text: p.description ?? '' }),
+            p.license ? el('div', { class: 'lic', text: `Licença ${p.license} · instalado por ${p.marketplace}` }) : null))),
+      { center: el('span', { class: 'gh-url', text: `github.com/${p.source}` }) });
+  }
+
+  // Notes on lines become numbered markers; the step lists them in the same order, so
+  // the number on the screen and the one in the legend can never disagree.
+  function markCounter() {
+    const notes = [];
+    return { notes, m: (nota) => { if (!nota) return null; notes.push(nota); return mark(notes.length); } };
+  }
+  const MODE_LABEL = { default: 'Manual', plan: 'Plan', acceptEdits: 'Accept edits', auto: 'Auto' };
+  function buildSession(w, ctx) {
+    const M = DATA.machine;
+    const n = (k) => ctx.m(w.notas?.[k]);
+    const parts = [
+      el('div', { class: 'cc-head' },
+        el('div', {}, svg(VI.spark), el('b', { text: 'Claude Code' }), ` v${M.claude?.version ?? ''}`, n('cabecalho')),
+        el('div', { class: 'cc-dim', text: [M.model, '~/Projetos/meu-projeto'].filter(Boolean).join(' · ') })),
+    ];
+    (w.chat ?? []).forEach((msg, i) => {
+      if (msg.de === 'voce') { parts.push(el('div', { class: 'cc-me' }, el('span', { class: 'cc-p', text: '> ' }), ...chatText(msg.texto), n('msg' + i))); return; }
+      if (!msg.perguntas) { parts.push(el('p', { class: 'cc-ai', text: msg.texto })); return; }
+      parts.push(el('div', { class: 'vsc-msg cc-ai' }, ...msg.perguntas.flatMap((q, j) => [
+        j ? el('hr') : null,
+        el('p', { class: 'q' }, el('span', { class: 'q-n', text: `Q${j + 1}` }),
+          el('strong', {}, q.titulo, j === 0 ? n('q0') : null), el('span', { class: 'q-body', text: q.texto })),
+        el('p', { class: 'rec' }, el('span', { class: 'rec-label', text: 'Recomendado' }), q.recomendado),
+      ])));
+    });
+    if (w.permissao) {
+      const p = w.permissao;
+      parts.push(el('div', { class: 'cc-perm' },
+        el('div', { class: 'cc-perm-title', text: p.titulo }),
+        el('div', { class: 'cc-dim', text: p.descricao }),
+        el('div', { class: 'cc-perm-cmd' }, p.comando, n('comando')),
+        el('div', { class: 'cc-dim', text: 'This command requires approval' }),
+        el('div', { class: 'cc-q', text: 'Do you want to proceed?' }),
+        el('div', { class: 'cc-opts' }, el('div', {}, el('span', { class: 'sel', text: 'Yes' }), n('opcoes')),
+          el('span', { text: `Yes, and don't ask again for: ${p.comando} *` }), el('span', { text: 'No' })),
+        el('div', { class: 'cc-dim', text: 'Esc to cancel · Tab to amend' })));
+    } else {
+      parts.push(el('div', { class: 'cc-input' }, el('span', { class: 'cc-p', text: '> ' }), ...(w.pedido ? chatText(w.pedido) : []), n('pedido')));
+    }
+    parts.push(el('div', { class: 'cc-foot' }, el('span', {}, el('span', { class: 'cc-mode', text: MODE_LABEL[M.permissionMode] ?? M.permissionMode }), n('modo'))));
+    return windowFrame('sessao', w.titulo, el('div', { class: 'cc' }, ...parts));
+  }
+
+  function buildWindow(w, ctx = markCounter()) {
+    if (w.tipo === 'vscode') return buildVSCode(w);
+    if (w.tipo === 'github') return buildGitHub(w);
+    if (w.tipo === 'sessao') return buildSession(w, ctx);
+    const pre = el('pre', { tabIndex: 0 });
+    let copyText;
+    if (w.tipo === 'editor') {
+      const lines = w.codigo.split('\n');
+      lines.forEach((line, i) => pre.append(el('span', {}, el('span', { class: 't-ln', text: String(i + 1) }), ...jsonTokens(line), ctx.m(w.notas?.[i + 1]))));
+      copyText = w.codigo;
+    } else {
+      const claude = w.tipo === 'claude';
+      for (const l of w.linhas) {
+        if (l.c) pre.append(el('span', { class: 't-c', text: l.c }));
+        else if (l.out) pre.append(el('span', { class: 't-out' }, l.out, ctx.m(l.nota)));
+        else if (l.cmd) {
+          // One Copiar per command: exactly what to paste, one at a time (several lines pasted
+          // into Claude Code would become one multi-line request, not several commands).
+          const prompt = claude ? el('span', { class: 't-claude', text: '> ' }) : el('span', { class: 't-prompt', text: '~ % ' });
+          const b = el('button', { class: 'line-copy', type: 'button', 'aria-label': 'Copiar o comando ' + l.cmd, title: 'Copiar: ' + l.cmd },
+            svg(ICON_COPY), el('span', { text: 'Copiar' }));
+          b.addEventListener('click', () => copyCommand(l.cmd, b));
+          pre.append(el('span', { class: 'cmd-line' },
+            el('span', { class: 'cmd-text' }, prompt, ...(claude ? claudeTokens(l.cmd) : shellTokens(l.cmd)), ctx.m(l.nota)), b));
+        }
+      }
+    }
+    // A file is copied whole, from the title bar; commands are copied line by line.
+    let copyBtn = el('span');
+    if (w.tipo === 'editor') {
+      copyBtn = el('button', { class: 'win-copy', type: 'button', 'aria-label': 'Copiar o arquivo ' + w.titulo, title: 'Copiar o arquivo ' + w.titulo },
+        svg(ICON_COPY), el('span', { text: 'Copiar' }));
+      copyBtn.addEventListener('click', () => copyCommand(copyText, copyBtn));
+    }
+    return el('figure', { class: 'win', 'data-kind': w.tipo, 'aria-label': w.titulo },
+      el('div', { class: 'win-bar' },
+        el('span', { class: 'lights', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
+        el('span', { class: 'win-title', text: w.titulo, 'aria-hidden': 'true' }),
+        copyBtn,
+      ),
+      pre,
+    );
+  }
+
+  /* ---------- Steps ---------- */
+  // Inline `code` and ⌘-style keys inside the step texts.
+  function richText(text) {
+    const parts = [];
+    for (const piece of text.split(/(⌘⇧[A-Z]|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude [a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
+      if (!piece) continue;
+      if (/^@/.test(piece)) parts.push(el('code', { text: piece }));
+      else if (/^⌘⇧/.test(piece)) parts.push(el('kbd', { class: 'key', text: piece }));
+      else if (/^(\/[a-z]|claude |\.claude|\.env)/.test(piece)) parts.push(el('code', { text: piece }));
+      else parts.push(piece);
+    }
+    return parts;
+  }
+  const fact = (cls, icon, label, text) =>
+    el('li', { class: 'fact ' + cls }, svg(icon), el('span', {}, el('strong', { text: label + ' ' }), ...richText(text)));
+
+  /* ---------- A guide: numbered steps, "Concluí" progress, next destination ----------
+     Used by the install trail and by the VS Code guide; ids carry the guide's prefix. */
+  function mountGuide(guide, { prefix, storageKey, doneTitle, endPending, endDone, next }) {
+    const $ = (id) => document.getElementById(prefix + id);
+    const STEPS = guide.passos;
+    const stepsRoot = $('steps');
+    const stepDom = STEPS.map((p, i) => {
+      const doneBtn = el('button', { class: 'done-btn', type: 'button', 'aria-pressed': 'false' });
+      const sources = el('span', { class: 'sources' }, p.fontes.length > 1 ? 'Fontes: ' : 'Fonte: ');
+      p.fontes.forEach((f, j) => {
+        if (j) sources.append(' · ');
+        sources.append(el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer', text: f.titulo + ' ↗' }));
+      });
+      const hid = prefix + 'st-' + p.id;
+      const li = el('li', { class: 'step', 'data-step': p.id, 'aria-labelledby': hid },
+        el('div', { class: 'step-rail', 'aria-hidden': 'true' },
+          el('span', { class: 'step-node' }, el('span', { class: 'num', text: String(i + 1) }), svg(ICON_STEP_DONE))),
+        el('div', { class: 'step-text' },
+          el('p', { class: 'step-eyebrow' }, `Passo ${i + 1} de ${STEPS.length} · ${p.onde}`, el('span', { class: 'here', text: 'Você está aqui' })),
+          el('h3', { id: hid, text: p.titulo }),
+          // Compact: what the commands do, then one signal (ready, or a point of attention).
+          el('p', { class: 'does lvl-adv' }, ...richText(p.faz)),
+          el('ul', { class: 'facts lvl-adv' }, p.sinal.tipo === 'ok'
+            ? fact('ready', ICON_READY, 'Pronto quando', p.sinal.texto)
+            : fact('warn', ICON_WARN, 'Atenção:', p.sinal.texto)),
+          // Full explanation (Iniciante), when the guide has it.
+          ...(p.porque ? [
+            el('p', { class: 'why lvl-ini' }, el('strong', { text: 'Por que: ' }), ...richText(p.porque)),
+            p.instrucao ? el('p', { class: 'todo-line lvl-ini' }, el('strong', { text: 'Como: ' }), ...richText(p.instrucao)) : null,
+            p.precisa ? el('p', { class: 'todo-line lvl-ini' }, el('strong', { text: 'Você vai precisar de ' }), p.precisa) : null,
+            el('ul', { class: 'facts lvl-ini' },
+              fact('ready', ICON_READY, 'Pronto quando', p.pronto),
+              fact('safe', ICON_SHIELD, 'Segurança', p.seguranca),
+              p.seDerErrado ? fact('help', ICON_HELP, 'Se algo der errado,', p.seDerErrado) : null),
+            p.maquina ? el('p', { class: 'lvl-ini machine ' + (p.maquina.ok ? 'ok' : 'todo') },
+              svg(ICON_MAC), el('span', {}, el('strong', { text: 'Nesta máquina: ' }), p.maquina.texto)) : null,
+          ] : []),
+          el('div', { class: 'step-actions' }, doneBtn, sources),
+        ),
+        (() => {
+          const ctx = markCounter();
+          const wins = p.janelas.map((w) => buildWindow(w, ctx));
+          const legend = p.marcas ?? ctx.notes;
+          return el('div', { class: 'step-code' }, ...wins,
+            legend.length ? el('ol', { class: 'marks', 'aria-label': 'Legenda' },
+              ...legend.map((m, k) => el('li', {}, mark(k + 1), ...richText(m)))) : null);
+        })(),
+      );
+      stepsRoot.append(li);
+      doneBtn.addEventListener('click', () => toggleDone(p.id));
+      return { id: p.id, li, doneBtn };
+    });
+    const goBtn = $('go-skills');
+    goBtn.textContent = next.label;
+    // Next guide: open it at its beginning (its own title), not halfway down the page.
+    // An instant jump: the content just changed, so scrolling through it would mean nothing.
+    goBtn.addEventListener('click', () => {
+      setTab(next.tab);
+      scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('tab-' + next.tab).focus({ preventScroll: true });
+    });
+
+    // Progress, remembered in this browser.
+    const done = new Set((() => { try { return JSON.parse(localStorage.getItem(storageKey)) ?? []; } catch { return []; } })()
+      .filter((id) => STEPS.some((p) => p.id === id)));
+    const progressText = $('progress-text');
+    const progressTrack = $('progress-track');
+    const progressFill = $('progress-fill');
+    const progressReset = $('progress-reset');
+    const trailEnd = $('trail-end');
+    const fillSpring = new Spring({ dampingRatio: 1, response: 0.5, precision: 0.001,
+      onUpdate: (v) => { progressFill.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; } });
+    progressTrack.setAttribute('aria-valuemax', String(STEPS.length));
+    function renderProgress(animate) {
+      const current = STEPS.find((p) => !done.has(p.id))?.id ?? null;
+      for (const st of stepDom) {
+        const isDone = done.has(st.id);
+        st.li.classList.toggle('is-done', isDone);
+        st.li.classList.toggle('is-current', st.id === current);
+        st.doneBtn.setAttribute('aria-pressed', String(isDone));
+        st.doneBtn.replaceChildren(...(isDone ? [svg(ICON_CHECK), 'Concluído'] : ['Concluí este passo']));
+        st.doneBtn.title = isDone ? 'Marcar como não concluído' : '';
+      }
+      const n = done.size;
+      progressText.replaceChildren(...(n === STEPS.length
+        ? [el('strong', { text: doneTitle }), ` · ${n} de ${n}`]
+        : ['Seu progresso: ', el('strong', { text: `${n} de ${STEPS.length}` }), ' passos']));
+      progressTrack.setAttribute('aria-valuenow', String(n));
+      progressReset.hidden = n === 0;
+      trailEnd.classList.toggle('is-complete', n === STEPS.length);
+      $('trail-end-text').replaceChildren(...(n === STEPS.length
+        ? [el('strong', { text: doneTitle + '.' }), endDone]
+        : [el('strong', { text: 'Próximo destino:' }), endPending]));
+      const f = n / STEPS.length;
+      if (animate && !reduceMotion.matches) fillSpring.to(f); else fillSpring.jump(f);
+    }
+    function saveDone() { try { localStorage.setItem(storageKey, JSON.stringify([...done])); } catch { /* not persisted */ } }
+    function toggleDone(id) {
+      if (done.has(id)) done.delete(id); else done.add(id);
+      saveDone();
+      renderProgress(true);
+    }
+    progressReset.addEventListener('click', () => { done.clear(); saveDone(); renderProgress(true); });
+    renderProgress(false);
+    return { stepsRoot };
+  }
+
+  {
+    const heroCopy = document.getElementById('hero-copy');
+    const levelSeg = document.getElementById('level');
+    for (const n of TRAIL.niveis) {
+      heroCopy.prepend(el('div', { class: 'hero-variant', 'data-for': 'trilha ' + n.id }, el('h1', { text: n.titulo }), el('p', { text: n.texto })));
+      levelSeg.append(el('button', { type: 'button', 'data-level': n.id, 'aria-pressed': 'false', text: n.rotulo }));
+    }
+  }
+  const VSC = DATA.vscode;
+  const trailGuide = mountGuide(TRAIL, {
+    prefix: '', storageKey: 'trilha-concluidos', doneTitle: 'Trilha concluída',
+    endPending: ' o guia visual do Claude Code no VS Code: abrir, dar contexto, revisar e levar ao GitHub.',
+    endDone: ' Siga para o guia do VS Code.',
+    next: { tab: 'vscode', label: 'Ir para o VS Code →' },
+  });
+  mountGuide(VSC, {
+    prefix: 'vs-', storageKey: 'vscode-concluidos', doneTitle: 'Guia concluído',
+    endPending: ` as ${total} skills instaladas, com o que cada uma faz e como chamar.`,
+    endDone: ' Agora explore as skills e escolha a próxima.',
+    next: { tab: 'skills', label: `Ver as ${total} skills →` },
+  });
+  document.getElementById('vs-hero-title').textContent = VSC.titulo;
+  document.getElementById('vs-hero-text').textContent = VSC.texto;
+  {
+    const x = DATA.machine.extension;
+    const chip = (strong, rest) => el('li', {}, el('strong', { text: strong }), rest);
+    document.getElementById('stats-vscode').append(
+      chip(String(VSC.passos.length), ' passos'),
+      x ? el('li', {}, x.displayName + ' ', el('strong', { text: x.version })) : null,
+      x?.vscode ? el('li', {}, 'pede VS Code ', el('strong', { text: x.vscode.replace(/^\^/, '') }), ' ou mais novo') : null,
+    );
+  }
+  document.getElementById('tab-count').textContent = String(total);
+
+  /* ---------- Tabs: Trilha | Skills (remembered, and in the address) ---------- */
+  const tabs = document.getElementById('tabs');
+  const tabButtons = [...tabs.querySelectorAll('[role="tab"]')];
+  const moveTabsThumb = makeThumb(document.getElementById('tabs-thumb'));
+  const TAB_IDS = tabButtons.map((b) => b.dataset.tab);
+
+  /* ---------- Header: one variant per (tab, level) ----------
+     Variants share a grid cell, so the header keeps the tallest one's height
+     and the controls below never jump. */
+  let currentTab = null;
+  const hero = document.querySelector('.hero');
+  const heroVariants = [...hero.querySelectorAll('.hero-variant')];
+  const LEVELS = TRAIL.niveis.map((n) => n.id);
+  let level = (() => { try { return localStorage.getItem('nivel'); } catch { return null; } })();
+  if (!LEVELS.includes(level)) level = LEVELS[0]; // Avançado by default
+  function paintHero(animate) {
+    hero.classList.toggle('no-anim', !animate);
+    for (const v of heroVariants) {
+      const on = v.dataset.for.split(' ').every((t) => t === currentTab || t === level);
+      v.classList.toggle('is-off', !on);
+      v.toggleAttribute('inert', !on);
+    }
+    if (!animate) { void hero.offsetHeight; hero.classList.remove('no-anim'); }
+    document.title = `${heroVariants.find((v) => !v.classList.contains('is-off') && v.querySelector('h1')).querySelector('h1').textContent} · Claude Code`;
+  }
+  const levelSeg = document.getElementById('level');
+  const levelButtons = [...levelSeg.querySelectorAll('button')];
+  const moveLevelThumb = makeThumb(document.getElementById('level-thumb'));
+  const trailPanel = document.getElementById('panel-trilha');
+  function setLevel(lv, { animate = true } = {}) {
+    if (!LEVELS.includes(lv)) return;
+    const changed = trailPanel.dataset.level && trailPanel.dataset.level !== lv;
+    level = lv;
+    trailPanel.dataset.level = lv;
+    for (const b of levelButtons) b.setAttribute('aria-pressed', String(b.dataset.level === lv));
+    moveLevelThumb(levelButtons.find((b) => b.dataset.level === lv), animate);
+    try { localStorage.setItem('nivel', lv); } catch { /* not persisted */ }
+    if (currentTab) { paintHero(animate); paintDock(); }
+    // The steps change length a lot: a short cross-fade instead of a hard cut.
+    if (changed && animate) trailGuide.stepsRoot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  }
+  levelSeg.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button');
+    if (b && e.button === 0) setLevel(b.dataset.level);
+  });
+  levelSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.level !== level) setLevel(b.dataset.level);
+  });
+  levelSeg.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const i = LEVELS.indexOf(level);
+    const next = LEVELS[(i + (e.key === 'ArrowRight' ? 1 : LEVELS.length - 1)) % LEVELS.length];
+    setLevel(next);
+    levelButtons.find((b) => b.dataset.level === next).focus();
+  });
+  setLevel(level, { animate: false });
+  new ResizeObserver(() => moveLevelThumb(levelButtons.find((b) => b.dataset.level === level), false)).observe(levelSeg);
+  function setTab(id, { animate = true, focus = false } = {}) {
+    if (!TAB_IDS.includes(id)) id = 'trilha';
+    currentTab = id;
+    for (const b of tabButtons) {
+      const on = b.dataset.tab === id;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+      if (on && focus) b.focus();
+    }
+    moveTabsThumb(tabButtons.find((b) => b.dataset.tab === id), animate);
+    paintHero(animate);
+    paintDock();
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    try { localStorage.setItem('aba', id); } catch { /* not persisted */ }
+    if (id === 'skills') { placeThumb(false); onScroll(); }
+  }
+  // Commit on press, like the filter; keyboard follows the WAI-ARIA tabs pattern.
+  tabs.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b && e.button === 0) setTab(b.dataset.tab);
+  });
+  tabs.addEventListener('click', (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b && b.dataset.tab !== currentTab) setTab(b.dataset.tab);
+  });
+  tabs.addEventListener('keydown', (e) => {
+    const i = TAB_IDS.indexOf(currentTab);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TAB_IDS.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setTab(TAB_IDS[(next + TAB_IDS.length) % TAB_IDS.length], { focus: true });
+  });
+  addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+  new ResizeObserver(() => moveTabsThumb(tabButtons.find((b) => b.dataset.tab === currentTab), false)).observe(tabs);
+
+  /* ---------- Layout-dependent bits ---------- */
+  const toolbar = document.getElementById('toolbar');
+  const onScroll = () => toolbar.classList.toggle('scrolled', toolbar.getBoundingClientRect().top <= 0 && scrollY > 0);
+  addEventListener('scroll', onScroll, { passive: true });
+  new ResizeObserver(() => placeThumb(false)).observe(seg);
+
+  /* ---------- Light / dark ----------
+     Follows the system until the button is used. Picking the theme the system
+     already uses clears the saved choice, so the page follows the system again. */
+  const themeBtn = document.getElementById('theme');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const html = document.documentElement;
+  const systemTheme = () => (systemDark.matches ? 'dark' : 'light');
+  function savedTheme() { try { return localStorage.getItem('theme'); } catch { return null; } }
+  function paintThemeButton() {
+    const dark = html.dataset.theme === 'dark';
+    // The visible label names the mode in use; the tooltip (also read as the description) names the action.
+    themeBtn.title = dark ? 'Mudar para o modo claro' : 'Mudar para o modo noturno';
+  }
+  function setTheme(theme) {
+    if (html.dataset.theme === theme) return;
+    const swap = () => { html.dataset.theme = theme; paintThemeButton(); };
+    // Cross-fade the whole page instead of an abrupt brightness jump.
+    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(swap);
+    else swap();
+  }
+  themeBtn.addEventListener('click', () => {
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      if (next === systemTheme()) localStorage.removeItem('theme');
+      else localStorage.setItem('theme', next);
+    } catch { /* storage blocked: the choice lasts until reload */ }
+    setTheme(next);
+  });
+  systemDark.addEventListener('change', () => { if (!savedTheme()) setTheme(systemTheme()); });
+  paintThemeButton();
+
+  /* ---------- One size for every card ----------
+     Measures each row of the card (name, summary, tags) in every card, filtered
+     ones included, and gives that row its tallest height everywhere. Re-runs only
+     when the column width changes, so opening a card or filtering never resizes
+     the others. */
+  const rootStyle = document.documentElement.style;
+  const SLOTS = { '--title-h': '.card-title', '--resumo-h': '.resumo', '--tags-h': '.card-tags' };
+  function equalizeCards() {
+    if (!document.getElementById("skills-body").offsetWidth) return; // Skills tab hidden: nothing to measure yet
+    for (const v in SLOTS) rootStyle.removeProperty(v);
+    const unhidden = [...document.querySelectorAll('.group[hidden], .card[hidden]')];
+    for (const n of unhidden) n.hidden = false;
+    const tallest = (sel) => Math.ceil(Math.max(...cards.map((c) => c.node.querySelector(sel).getBoundingClientRect().height)));
+    const heights = Object.entries(SLOTS).map(([v, sel]) => [v, tallest(sel)]); // read all, then write
+    for (const n of unhidden) n.hidden = true;
+    for (const [v, h] of heights) rootStyle.setProperty(v, h + 'px');
+  }
+  let lastMainWidth = -1;
+  new ResizeObserver(([entry]) => {
+    const w = entry.contentRect.width; // column width follows the width of the skills area
+    if (!w || w === lastMainWidth) return; // 0 while the Skills tab is hidden
+    lastMainWidth = w;
+    equalizeCards();
+  }).observe(document.getElementById('skills-body'));
+  document.fonts?.ready.then(equalizeCards);
+  reduceMotion.addEventListener('change', () => {
+    for (const c of cards) {
+      c.spring.stop();
+      c.inner.style.transform = c.inner.style.opacity = '';
+      c.panel.style.height = c.open ? 'auto' : '0px';
+      c.panel.classList.toggle('is-visible', c.open);
+      c.icon.style.transform = c.open ? 'rotate(180deg)' : '';
+    }
+  });
+
+  /* ---------- Progress dock (wide screens) ----------
+     The current guide's progress moves next to the title and follows the scroll;
+     on narrow screens it goes back to the top of its guide. */
+  const WIDE = matchMedia('(min-width: 72rem)');
+  function paintDock() {
+    const dock = document.getElementById('progress-dock');
+    const wide = WIDE.matches;
+    for (const node of document.querySelectorAll('.progress[data-guide]')) {
+      const target = wide ? dock : document.getElementById(node.dataset.home);
+      if (node.parentElement !== target) target.append(node);
+      node.hidden = wide && node.dataset.guide !== currentTab;
+    }
+    dock.hidden = !wide || !document.querySelector(`.progress[data-guide="${currentTab}"]`);
+    if (dock.hidden) return;
+    const h1 = heroVariants.find((v) => !v.classList.contains('is-off') && v.querySelector('h1'))?.querySelector('h1');
+    if (!h1) return;
+    const r = h1.getBoundingClientRect();
+    // Centred on the title line, never closer than 16px to the top of the window.
+    dock.style.transform = `translateY(${Math.round(Math.max(16, r.top + (r.height - dock.offsetHeight) / 2))}px)`;
+  }
+  let dockFrame = 0;
+  addEventListener('scroll', () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; paintDock(); }); }, { passive: true });
+  addEventListener('resize', paintDock);
+  WIDE.addEventListener('change', paintDock);
+
+  const savedTab = (() => { try { return localStorage.getItem('aba'); } catch { return null; } })();
+  setTab(location.hash.slice(1) || savedTab || 'trilha', { animate: false });
+  placeThumb(false);
+  apply();
+  onScroll();
+})();
+</script>
+</body>
+</html>

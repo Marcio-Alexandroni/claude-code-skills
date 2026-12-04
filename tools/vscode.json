@@ -1,0 +1,242 @@
+{
+  "titulo": "Claude Code no VS Code",
+  "texto": "Depois da instalação: abra o Claude ao lado do código, dê contexto, revise cada mudança e leve o trabalho para o GitHub.",
+  "passos": [
+    {
+      "id": "extensao",
+      "titulo": "Instalar a extensão",
+      "onde": "VS Code",
+      "faz": "⌘⇧X abre as Extensões. Busque “Claude Code” e clique em Install.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a extensão aparece como instalada. Se não aparecer, rode Developer: Reload Window na Command Palette (⌘⇧P)."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "extensoes"
+        }
+      ],
+      "marcas": [
+        "⌘⇧X abre as Extensões",
+        "busque “Claude Code”",
+        "Install"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        }
+      ]
+    },
+    {
+      "id": "abrir",
+      "titulo": "Abrir o Claude",
+      "onde": "VS Code",
+      "faz": "O ícone Spark marca o Claude Code em todo o VS Code. Clique nele no topo do editor, na barra lateral ou em ✻ Claude Code, no canto inferior direito.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "o Spark do topo do editor só aparece com um arquivo aberto. Sem arquivo, use ✻ Claude Code na barra de status."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "abrir"
+        }
+      ],
+      "marcas": [
+        "Spark no topo do editor",
+        "Spark na barra lateral: lista de sessões",
+        "✻ Claude Code, na barra de status"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        }
+      ]
+    },
+    {
+      "id": "contexto",
+      "titulo": "Dar contexto com @",
+      "onde": "Claude Code",
+      "faz": "Digite @ e o nome de um arquivo ou pasta: o Claude lê esse conteúdo antes de responder. A busca é aproximada: @auth encontra auth.js e AuthService.ts.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a referência aparece no pedido. Pelo Explorer: botão direito no arquivo → Claude Code: Add to Chat."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "mencao",
+          "pedido": "Explique a lógica em @auth"
+        }
+      ],
+      "marcas": [
+        "@auth no pedido",
+        "Claude Code: Add to Chat"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        }
+      ]
+    },
+    {
+      "id": "revisar",
+      "titulo": "Revisar cada mudança",
+      "onde": "Claude Code",
+      "faz": "No modo Manual, o Claude mostra o antes e o depois lado a lado e espera a sua decisão antes de mudar o arquivo.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "Accept this change aplica e Reject this change descarta. Você também pode dizer ao Claude o que fazer em vez disso."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "diff",
+          "arquivo": ".claude/settings.json",
+          "codigo": "{\n  \"permissions\": {\n    \"deny\": [\n      \"Read(./.env)\",\n      \"Read(./.env.*)\"\n    ]\n  }\n}",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "Bloqueie a leitura do .env neste projeto."
+            },
+            {
+              "de": "claude",
+              "texto": "Vou criar o .claude/settings.json com duas regras deny. Revise a mudança ao lado."
+            }
+          ]
+        }
+      ],
+      "marcas": [
+        "o modo de permissão, na caixa de pedido",
+        "aceitar ou recusar esta mudança"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        },
+        {
+          "titulo": "Permissões",
+          "url": "https://code.claude.com/docs/en/permissions"
+        }
+      ]
+    },
+    {
+      "id": "git",
+      "titulo": "Commit e pull request pelo chat",
+      "onde": "Claude Code",
+      "faz": "Peça em palavras: o Claude prepara os arquivos, escreve a mensagem do commit e cria o pull request a partir das mudanças reais.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "um pull request leva o código para o GitHub. Confira no Source Control o que vai junto antes de aprovar."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "git",
+          "arquivo": ".claude/settings.json",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "Faça commit das minhas mudanças com uma mensagem descritiva."
+            },
+            {
+              "de": "claude",
+              "texto": "Vou adicionar o .claude/settings.json e fazer o commit com a mensagem “Bloqueia a leitura do .env”."
+            },
+            {
+              "de": "voce",
+              "texto": "Crie um PR para esta funcionalidade."
+            }
+          ]
+        }
+      ],
+      "marcas": [
+        "o pedido em palavras",
+        "o que vai no commit"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code: git",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "titulo": "Ver de onde vêm as skills",
+      "onde": "GitHub",
+      "faz": "Cada plugin é um repositório no GitHub: é de lá que o /plugin install baixa as skills. Abaixo, os repositórios instalados nesta máquina, na versão instalada.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "leia o README e os SKILL.md no repositório antes de instalar: um plugin pode rodar código com os seus privilégios."
+      },
+      "janelas": [
+        {
+          "gen": "pluginRepos"
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Instalar plugins",
+          "url": "https://code.claude.com/docs/en/plugins/install"
+        },
+        {
+          "titulo": "Segurança",
+          "url": "https://code.claude.com/docs/en/security"
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "titulo": "Usar uma skill no chat",
+      "onde": "Claude Code",
+      "faz": "Digite / na caixa de pedido para ver os comandos, incluindo os das skills. O grill-me questiona o seu plano antes de você construir.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "o grill-me responde com perguntas numeradas, cada uma com a resposta que ele recomenda. Responder “sim” aceita a recomendação."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "chat",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "/mattpocock-skills:grill-me Quero adicionar login ao meu app."
+            },
+            {
+              "de": "claude",
+              "perguntas": [
+                {
+                  "titulo": "Forma de login",
+                  "texto": "Vamos usar a conta do GitHub para entrar, em vez de e-mail e senha?",
+                  "recomendado": "Sim: ninguém precisa criar mais uma senha."
+                },
+                {
+                  "titulo": "O que fica protegido",
+                  "texto": "Só as páginas de edição exigem login, e a leitura continua aberta?",
+                  "recomendado": "Sim: quem só lê não precisa de conta."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "marcas": [
+        "o comando da skill",
+        "uma pergunta, com a resposta recomendada"
+      ],
+      "fontes": [
+        {
+          "titulo": "Skills",
+          "url": "https://code.claude.com/docs/en/skills"
+        }
+      ]
+    }
+  ]
+}

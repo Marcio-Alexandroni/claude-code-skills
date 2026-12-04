@@ -1,0 +1,154 @@
+// Shared: locate installed SKILL.md files and parse top-level frontmatter keys.
+import { readFileSync, existsSync, readdirSync, readlinkSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
+import { homedir } from 'node:os';
+
+const HOME = homedir();
+const MP = join(HOME, '.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1');
+const HUM = join(HOME, '.claude/plugins/cache/humanizer/humanizer/4.0.0');
+
+function unquote(v) {
+  v = v.trim();
+  if (v.startsWith('"') && v.endsWith('"')) return JSON.parse(v);
+  if (v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
+  return v;
+}
+
+export function parseFrontmatter(text) {
+  const lines = text.split('\n');
+  if (lines[0].trim() !== '---') throw new Error('no frontmatter');
+  const end = lines.indexOf('---', 1);
+  const body = lines.slice(1, end);
+  const out = {};
+  for (let i = 0; i < body.length; i++) {
+    const m = body[i].match(/^([A-Za-z][\w-]*):\s*(.*)$/);
+    if (!m) continue; // nested / continuation lines
+    const [, key, rest] = m;
+    if (rest === '|' || rest === '>') {
+      const block = [];
+      while (i + 1 < body.length && (/^\s+/.test(body[i + 1]) || body[i + 1] === '')) block.push(body[++i].trim());
+      out[key] = block.filter(Boolean).join(rest === '|' ? ' ' : ' ');
+    } else if (rest === '') {
+      out[key] = null; // mapping (e.g. metadata) — ignored
+    } else {
+      out[key] = unquote(rest);
+    }
+  }
+  return out;
+}
+
+export function sources() {
+  const list = [
+    { group: 'apple-design', file: join(HOME, '.claude/skills/apple-design/SKILL.md'), prefix: '' },
+    { group: 'thermo-nuclear', file: join(HOME, '.claude/skills/thermo-nuclear-code-quality-review/SKILL.md'), prefix: '' },
+    { group: 'humanizer', file: join(HUM, 'SKILL.md'), prefix: 'humanizer:' },
+  ];
+  const plugin = JSON.parse(readFileSync(join(MP, '.claude-plugin/plugin.json'), 'utf8'));
+  for (const rel of plugin.skills) {
+    const group = rel.includes('/engineering/') ? 'mp-engineering' : rel.includes('/productivity/') ? 'mp-productivity' : null;
+    if (!group) throw new Error('unexpected skill path ' + rel);
+    list.push({ group, file: join(MP, rel, 'SKILL.md'), prefix: 'mattpocock-skills:' });
+  }
+  return list;
+}
+
+export function extract() {
+  return sources().map(({ group, file, prefix }) => {
+    if (!existsSync(file)) throw new Error('missing ' + file);
+    const fm = parseFrontmatter(readFileSync(file, 'utf8'));
+    const manual = fm['disable-model-invocation'] === 'true';
+    return {
+      id: fm.name,
+      group,
+      name: fm.name,
+      description: fm.description,
+      manual,
+      command: '/' + prefix + fm.name,
+      argumentHint: fm['argument-hint'] ?? null,
+      path: file,
+    };
+  });
+}
+
+/* ---------- This machine's real setup, for the install trail ----------
+   Reads configuration files only: nothing is executed and no credentials are
+   touched. Every value shown under "Nesta máquina" comes from here. */
+const readJSON = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+
+export function machine(projectDir) {
+  // Native installer: ~/.local/bin/claude -> ~/.local/share/claude/versions/<version>
+  let claude = null;
+  try {
+    const target = readlinkSync(join(HOME, '.local/bin/claude'));
+    claude = {
+      version: basename(target),
+      native: target.includes('/.local/share/claude/versions/'),
+      bin: '~/.local/bin/claude',
+    };
+  } catch { /* not installed with the native installer */ }
+
+  const extDir = join(HOME, '.vscode/extensions');
+  const extVersions = existsSync(extDir)
+    ? readdirSync(extDir).map((n) => n.match(/^anthropic\.claude-code-(\d+\.\d+\.\d+)/)?.[1]).filter(Boolean)
+    : [];
+  const vscodeExtension = extVersions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop() ?? null;
+  // The extension's own manifest: name, publisher and description as the Extensions view shows them.
+  const extDirName = vscodeExtension && readdirSync(extDir).find((n) => n.startsWith(`anthropic.claude-code-${vscodeExtension}`));
+  const manifest = extDirName ? readJSON(join(extDir, extDirName, 'package.json')) : null;
+  const extension = manifest && {
+    version: manifest.version,
+    displayName: manifest.displayName,
+    publisher: manifest.publisher,
+    description: manifest.description,
+    vscode: manifest.engines?.vscode ?? null,
+  };
+
+  const known = readJSON(join(HOME, '.claude/plugins/known_marketplaces.json')) ?? {};
+  const installed = readJSON(join(HOME, '.claude/plugins/installed_plugins.json'))?.plugins ?? {};
+  // Files that exist only in the local install, never in the repository.
+  const LOCAL_ONLY = new Set(['.in_use', 'node_modules', '.git']);
+  const plugins = Object.entries(installed).map(([key, [entry]]) => {
+    const [name, marketplace] = key.split('@');
+    const manifest = readJSON(join(entry.installPath, '.claude-plugin/plugin.json')) ?? {};
+    const repoUrl = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url;
+    const tree = existsSync(entry.installPath)
+      ? readdirSync(entry.installPath, { withFileTypes: true })
+        .filter((d) => !LOCAL_ONLY.has(d.name))
+        .map((d) => ({ name: d.name, dir: d.isDirectory() }))
+        .sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
+      : [];
+    return {
+      name, marketplace, version: entry.version,
+      repo: known[marketplace]?.source?.repo ?? null,
+      source: repoUrl?.match(/github\.com\/([^/]+\/[^/.]+)/)?.[1] ?? null, // where the plugin's code lives
+      description: manifest.description ?? null,
+      license: manifest.license ?? null,
+      sha: entry.gitCommitSha ?? null,
+      tree,
+    };
+  });
+
+  const settings = readJSON(join(HOME, '.claude/settings.json')) ?? {};
+  const project = readJSON(join(projectDir, '.claude/settings.json')) ?? {};
+  const denyRules = [...(settings.permissions?.deny ?? []), ...(project.permissions?.deny ?? [])];
+
+  const skillsDir = join(HOME, '.claude/skills');
+  const personalSkills = existsSync(skillsDir)
+    ? readdirSync(skillsDir).filter((d) => existsSync(join(skillsDir, d, 'SKILL.md'))).sort()
+    : [];
+
+  const claudeMd = join(projectDir, 'CLAUDE.md');
+  const agentSkillsSection = existsSync(claudeMd) && /^## Agent skills$/m.test(readFileSync(claudeMd, 'utf8'));
+
+  return {
+    claude,
+    vscodeExtension,
+    extension,
+    plugins,
+    model: project.model ?? settings.model ?? null,
+    permissionMode: project.permissions?.defaultMode ?? settings.permissions?.defaultMode ?? 'default',
+    denyRules,
+    personalSkills,
+    agentSkillsSection,
+  };
+}

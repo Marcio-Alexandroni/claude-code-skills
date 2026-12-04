@@ -1,0 +1,152 @@
+{
+  "apple-design": {
+    "resumo": "A abordagem da Apple para design de interface e movimento fluido e físico, traduzida para a web.",
+    "quandoUsar": "Ao criar ou revisar UI guiada por gestos, animações com mola, interações de arrastar, deslizar e sheets, transições com impulso e interruptíveis, materiais translúcidos e profundidade, tipografia (tamanho óptico, tracking, entrelinha), movimento reduzido ou os fundamentos de design (feedback, consistência espacial, contenção) por trás das interfaces no estilo Apple.",
+    "exemplo": "Revisa esse sheet: quero que ele siga o dedo ao arrastar e volte com uma mola interruptível."
+  },
+  "thermo-nuclear-code-quality-review": {
+    "resumo": "Revisão de manutenibilidade extremamente rigorosa: qualidade das abstrações, arquivos gigantes e condicionais espaguete.",
+    "quandoUsar": "Para uma revisão termonuclear de qualidade de código, uma auditoria profunda de qualidade ou uma revisão de manutenibilidade especialmente dura.",
+    "exemplo": "/thermo-nuclear-code-quality-review Faz uma auditoria profunda de qualidade de código neste módulo."
+  },
+  "humanizer": {
+    "resumo": "Reescreve texto com cara de IA para que soe como quem escreveu, sem mudar o que ele diz.",
+    "quandoUsar": "Ao editar ou revisar prosa atrás de marcas de IA: contrastes do tipo \"não é X, é Y\", frases de efeito no fim, aberturas encenadas, tríades forçadas, travessões por toda parte, afirmações infladas, linguagem de vendas, palavras típicas de IA, rótulos em negrito ou enchimento.",
+    "exemplo": "Revisa este texto e tira as marcas de IA, sem mudar o que ele diz: …"
+  },
+  "ask-matt": {
+    "resumo": "Pergunte qual skill ou fluxo serve para a sua situação: um roteador sobre as skills do plugin.",
+    "quandoUsar": "Quando você não sabe qual skill ou fluxo se encaixa na sua situação e quer que ele escolha entre as skills do plugin.",
+    "exemplo": "/mattpocock-skills:ask-matt Qual fluxo uso para sair de uma ideia solta até tickets prontos?"
+  },
+  "code-review": {
+    "resumo": "Revisa as mudanças desde um ponto fixo (commit, branch, tag ou merge-base) em dois eixos: padrões e spec.",
+    "quandoUsar": "Quando você quer revisar uma branch, um PR ou mudanças em andamento, ou pede para \"revisar desde X\". Ele confere se o código segue os padrões documentados do repo e se cumpre o que a issue ou spec de origem pediu, em subagentes paralelos, e mostra as duas revisões lado a lado.",
+    "exemplo": "Revisa as mudanças desde a main."
+  },
+  "codebase-design": {
+    "resumo": "Vocabulário compartilhado para projetar módulos profundos.",
+    "quandoUsar": "Quando você quer projetar ou melhorar a interface de um módulo, encontrar oportunidades de aprofundamento, decidir onde fica uma costura (seam), deixar o código mais testável ou mais navegável por IA, ou quando outra skill precisa do vocabulário de módulos profundos.",
+    "exemplo": "Onde deveria ficar a costura deste módulo para ele ficar mais testável?"
+  },
+  "diagnosing-bugs": {
+    "resumo": "Loop de diagnóstico para bugs difíceis e regressões de desempenho.",
+    "quandoUsar": "Quando você diz \"diagnose\" ou \"debug this\", ou relata algo quebrado, lançando erro, falhando ou lento.",
+    "exemplo": "Debug this: a página de checkout ficou lenta depois do último deploy."
+  },
+  "domain-modeling": {
+    "resumo": "Constrói e afia o modelo de domínio do projeto.",
+    "quandoUsar": "Ao discutir a terminologia do código, escrever ou editar um GLOSSARY.md, ou registrar ou editar um ADR.",
+    "exemplo": "Registra um ADR para a decisão que acabamos de tomar."
+  },
+  "grill-with-docs": {
+    "resumo": "Entrevista implacável para afiar um plano ou design, que também cria docs (ADRs e glossário) no caminho.",
+    "quandoUsar": "Quando você quer afiar um plano ou design e, ao mesmo tempo, deixar registrados os ADRs e o glossário.",
+    "exemplo": "/mattpocock-skills:grill-with-docs Me sabatina sobre este plano e registra as decisões."
+  },
+  "implement-spec": {
+    "resumo": "Implementa em código o resultado de /to-spec e /to-tickets.",
+    "quandoUsar": "Depois de gerar a spec com /to-spec e os tickets com /to-tickets, para transformar os dois em código.",
+    "exemplo": "/mattpocock-skills:implement-spec"
+  },
+  "implement": {
+    "resumo": "Implementa uma parte do trabalho a partir de uma spec ou de um conjunto de tickets.",
+    "quandoUsar": "Quando já existe uma spec ou um conjunto de tickets e você quer que a implementação parta deles.",
+    "exemplo": "/mattpocock-skills:implement Implementa os tickets da spec em .scratch/<feature>/."
+  },
+  "improve-codebase-architecture": {
+    "resumo": "Varre o código atrás de oportunidades de aprofundamento e mostra tudo num relatório HTML visual.",
+    "quandoUsar": "Quando você quer achar oportunidades de aprofundamento no código, vê-las num relatório HTML visual e depois ser sabatinado sobre a que escolher.",
+    "exemplo": "/mattpocock-skills:improve-codebase-architecture"
+  },
+  "pr": {
+    "resumo": "Para escrever o corpo (body) de um PR.",
+    "quandoUsar": "Ao escrever o body de um pull request.",
+    "exemplo": "Escreve o body do PR para estas mudanças."
+  },
+  "prototype": {
+    "resumo": "Cria um protótipo descartável para responder a uma pergunta de design.",
+    "quandoUsar": "Quando você quer conferir se um modelo de estado ou uma lógica faz sentido, ou explorar como uma UI deveria ser.",
+    "exemplo": "Faz um protótipo descartável para eu ver se este modelo de estado faz sentido."
+  },
+  "research": {
+    "resumo": "Investiga uma questão em fontes primárias confiáveis e registra o resultado num Markdown no repo.",
+    "quandoUsar": "Quando você quer pesquisar um tema, levantar fatos de documentação ou de APIs, ou delegar a leitura a um agente em segundo plano.",
+    "exemplo": "Pesquisa nas docs oficiais como … funciona e salva as conclusões no repo."
+  },
+  "retro": {
+    "resumo": "Conduz uma retrospectiva de uma sessão de código.",
+    "quandoUsar": "No fim de uma sessão de código, para fazer a retrospectiva dela.",
+    "exemplo": "/mattpocock-skills:retro"
+  },
+  "setup-matt-pocock-skills": {
+    "resumo": "Configura o repo para as skills de engenharia: issue tracker, etiquetas de triagem e layout dos docs de domínio.",
+    "quandoUsar": "Uma vez por repo, antes de usar as outras skills de engenharia pela primeira vez.",
+    "exemplo": "/mattpocock-skills:setup-matt-pocock-skills"
+  },
+  "tdd": {
+    "resumo": "Desenvolvimento guiado por testes.",
+    "quandoUsar": "Quando você quer construir features ou corrigir bugs começando pelos testes, menciona \"red-green-refactor\" ou quer testes de integração.",
+    "exemplo": "Vamos fazer esta feature em TDD, no ciclo red-green-refactor."
+  },
+  "to-spec": {
+    "resumo": "Transforma a conversa atual numa spec e publica no issue tracker do projeto.",
+    "quandoUsar": "Quando o assunto já foi discutido e você quer só a síntese em forma de spec no tracker, sem entrevista.",
+    "exemplo": "/mattpocock-skills:to-spec"
+  },
+  "to-tickets": {
+    "resumo": "Quebra um plano, spec ou a conversa atual em tickets tracer-bullet, cada um com seus bloqueios.",
+    "quandoUsar": "Quando você quer publicar um plano, uma spec ou a conversa como tickets no tracker configurado. No modo local, um arquivo por ticket com os bloqueios em texto; num tracker real, com links nativos de bloqueio.",
+    "exemplo": "/mattpocock-skills:to-tickets Quebra esta spec em tickets."
+  },
+  "triage": {
+    "resumo": "Move issues e PRs externos por uma máquina de estados de triagem.",
+    "quandoUsar": "Quando há issues ou PRs externos para triar: categorizar, verificar, sabatinar se precisar e escrever briefs prontos para um agente.",
+    "exemplo": "/mattpocock-skills:triage"
+  },
+  "wayfinder": {
+    "resumo": "Planeja um trabalho grande demais para uma sessão como um mapa de tickets de decisão no issue tracker.",
+    "quandoUsar": "Quando o trabalho é maior do que uma sessão de agente comporta e você quer resolver os tickets de decisão um por vez, até o caminho até o destino ficar claro.",
+    "exemplo": "/mattpocock-skills:wayfinder Planeja a migração inteira do app."
+  },
+  "wizard": {
+    "resumo": "Gera um assistente interativo em bash que guia uma pessoa por passos que só ela pode fazer.",
+    "quandoUsar": "Ao provisionar infraestrutura, configurar credenciais ou segredos de CI, percorrer um painel de terceiros desconhecido, ou fazer uma migração ou virada pontual. Não serve para passos que o próprio agente consegue fazer.",
+    "exemplo": "Gera um wizard que me guie na configuração dos segredos de CI."
+  },
+  "grill-me": {
+    "resumo": "Uma entrevista implacável para afiar um plano ou design.",
+    "quandoUsar": "Quando você quer que um plano ou design seja posto à prova, pergunta por pergunta, antes de começar.",
+    "exemplo": "/mattpocock-skills:grill-me Quero testar este plano antes de começar."
+  },
+  "grilling": {
+    "resumo": "Sabatina você sem trégua sobre um plano, uma decisão ou uma ideia.",
+    "quandoUsar": "Quando você quer pôr seu raciocínio à prova ou usa alguma expressão com \"grill\".",
+    "exemplo": "Grill me sobre esta decisão de arquitetura."
+  },
+  "handoff": {
+    "resumo": "Compacta a conversa atual num documento de passagem para outro agente continuar.",
+    "quandoUsar": "Quando você quer que outro agente retome o trabalho a partir de um resumo da conversa atual.",
+    "exemplo": "/mattpocock-skills:handoff A próxima sessão vai escrever os testes."
+  },
+  "teach": {
+    "resumo": "Ensina a você uma nova habilidade ou conceito, dentro deste workspace.",
+    "quandoUsar": "Quando você quer aprender uma habilidade ou um conceito novo usando o próprio workspace.",
+    "exemplo": "/mattpocock-skills:teach Como funcionam módulos profundos?"
+  },
+  "to-questionnaire": {
+    "resumo": "Transforma uma decisão que você não consegue responder sozinho num questionário para outra pessoa preencher.",
+    "quandoUsar": "Quando uma decisão depende de respostas que só outra pessoa tem.",
+    "exemplo": "/mattpocock-skills:to-questionnaire Monta um questionário sobre esta decisão para o time de produto."
+  },
+  "wait-what": {
+    "resumo": "Pare. A última mensagem não ficou clara: apresente de novo.",
+    "quandoUsar": "Quando a última resposta não fez sentido para você e você quer que ela seja explicada de outro jeito.",
+    "exemplo": "/mattpocock-skills:wait-what"
+  },
+  "writing-for-agents": {
+    "resumo": "Escrever documentos para agentes.",
+    "quandoUsar": "Ao criar ou editar skills, ou ao mexer no AGENTS.md ou no CLAUDE.md.",
+    "exemplo": "Revisa este SKILL.md que eu escrevi."
+  }
+}

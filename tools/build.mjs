@@ -1,0 +1,99 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { extract, machine } from './lib.mjs';
+
+const here = (f) => new URL('./' + f, import.meta.url);
+const HOME = homedir();
+const pt = JSON.parse(readFileSync(here('pt.json'), 'utf8'));
+const mp = JSON.parse(readFileSync(join(HOME, '.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1/.claude-plugin/plugin.json'), 'utf8'));
+const hum = JSON.parse(readFileSync(join(HOME, '.claude/plugins/cache/humanizer/humanizer/4.0.0/.claude-plugin/plugin.json'), 'utf8'));
+
+const groups = [
+  { id: 'apple-design', title: 'apple-design', source: 'Skill pessoal · ~/.claude/skills/apple-design' },
+  { id: 'thermo-nuclear', title: 'thermo-nuclear', source: 'Skill pessoal · ~/.claude/skills/thermo-nuclear-code-quality-review' },
+  { id: 'humanizer', title: 'humanizer', source: `Plugin ${hum.name} ${hum.version} · ${hum.author.name}` },
+  { id: 'mp-engineering', title: 'Matt Pocock · Engineering', source: `Plugin ${mp.name} ${mp.version} · ${mp.author.name}` },
+  { id: 'mp-productivity', title: 'Matt Pocock · Productivity', source: `Plugin ${mp.name} ${mp.version} · ${mp.author.name}` },
+];
+
+const raw = extract();
+const missing = raw.filter((s) => !pt[s.id]).map((s) => s.id);
+const extra = Object.keys(pt).filter((id) => !raw.some((s) => s.id === id));
+if (missing.length || extra.length) throw new Error(`pt.json mismatch — missing: ${missing} extra: ${extra}`);
+
+const order = groups.map((g) => g.id);
+const skills = raw
+  .map((s) => ({ ...s, ...pt[s.id] }))
+  .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.name.localeCompare(b.name));
+
+/* ---------- Install trail: texts from trilha.json, facts from this machine ---------- */
+const PROJECT = fileURLToPath(new URL('..', import.meta.url));
+const box = machine(PROJECT);
+const OFFICIAL = 'claude-plugins-official'; // added automatically on the first session (docs: plugins)
+const values = { claudeVersionOutput: box.claude ? `${box.claude.version} (Claude Code)` : null };
+
+// Install commands generated from installed_plugins.json + known_marketplaces.json.
+function pluginCommands() {
+  const lines = [];
+  const official = box.plugins.filter((p) => p.marketplace === OFFICIAL);
+  for (const p of official) {
+    lines.push({ cmd: `/plugin install ${p.name}@${p.marketplace}`, nota: `instala o ${p.name} do marketplace oficial da Anthropic, que já vem adicionado` });
+  }
+  for (const p of box.plugins.filter((x) => x.marketplace !== OFFICIAL)) {
+    lines.push({ cmd: `/plugin marketplace add ${p.repo}`, nota: `adiciona o marketplace do ${p.name}: o repositório ${p.repo} no GitHub` });
+    lines.push({ cmd: `/plugin install ${p.name}@${p.marketplace}`, nota: `instala o ${p.name} desse marketplace` });
+  }
+  return lines;
+}
+
+// "Nesta máquina": what is already true here (ok) or still worth doing (ok: false).
+const here_ = {
+  instalar: () => box.claude
+    ? { ok: true, texto: `Claude Code ${box.claude.version}, pelo instalador nativo (${box.claude.bin}).` }
+    : { ok: false, texto: 'Claude Code não encontrado em ~/.local/bin/claude.' },
+  vscode: () => box.vscodeExtension
+    ? { ok: true, texto: `Extensão Claude Code ${box.vscodeExtension} instalada no VS Code.` }
+    : { ok: false, texto: 'A extensão do Claude Code ainda não está no VS Code.' },
+  seguranca: () => box.denyRules.length
+    ? { ok: true, texto: `${box.denyRules.length} regra(s) deny configurada(s); modo de permissão: ${box.permissionMode}.` }
+    : { ok: false, texto: `Modo de permissão ${box.permissionMode === 'default' ? 'padrão, que pede aprovação' : box.permissionMode}, mas ainda sem regras deny: vale criar o .claude/settings.json acima.` },
+  skills: () => box.plugins.length
+    ? { ok: true, texto: `${box.plugins.map((p) => `${p.name} ${p.version}`).join(' · ')} · ${box.personalSkills.length} skills pessoais.` }
+    : { ok: false, texto: 'Nenhum plugin instalado ainda.' },
+  usar: () => box.agentSkillsSection
+    ? { ok: true, texto: 'Este projeto já tem a seção “Agent skills” no CLAUDE.md.' }
+    : { ok: false, texto: 'Este projeto ainda não tem a seção “Agent skills” no CLAUDE.md.' },
+};
+
+const trilha = JSON.parse(readFileSync(here('trilha.json'), 'utf8'));
+const expandLine = (l) => {
+  if (l.gen === 'pluginCommands') return pluginCommands();
+  if (l.out?.startsWith('$')) { const v = values[l.out.slice(1)]; return v ? [{ ...l, out: v }] : []; }
+  return [l];
+};
+const trail = {
+  ...trilha,
+  niveis: trilha.niveis.map((n) => ({ ...n, texto: n.texto.replace('{total}', String(skills.length)).replace('{passos}', String(trilha.passos.length)) })),
+  passos: trilha.passos.map((p) => ({
+    ...p,
+    janelas: p.janelas.map((w) => (w.linhas ? { ...w, linhas: w.linhas.flatMap(expandLine) } : w)),
+    maquina: here_[p.id]?.() ?? null,
+  })),
+};
+
+/* ---------- VS Code guide: texts from vscode.json, screens filled from this machine ---------- */
+const vs = JSON.parse(readFileSync(here('vscode.json'), 'utf8'));
+// One GitHub window per installed plugin whose code lives in a GitHub repository.
+const expandScreen = (w) => (w.gen === 'pluginRepos'
+  ? box.plugins.filter((p) => p.source).map((p) => ({ tipo: 'github', plugin: p.name }))
+  : [w]);
+const vscode = { ...vs, passos: vs.passos.map((p) => ({ ...p, janelas: p.janelas.flatMap(expandScreen) })) };
+
+const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, machine: box };
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const html = readFileSync(here('template.html'), 'utf8').replace('__DATA__', () => json);
+const out = process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url));
+writeFileSync(out, html);
+console.log(`wrote ${out} (${skills.length} skills, ${(html.length / 1024).toFixed(1)} KB)`);

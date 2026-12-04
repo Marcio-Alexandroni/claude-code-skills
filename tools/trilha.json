@@ -1,0 +1,347 @@
+{
+  "niveis": [
+    {
+      "id": "avancado",
+      "rotulo": "Avançado",
+      "titulo": "Instalação rápida",
+      "texto": "Abra o Terminal e siga os {passos} passos em ordem. Cada um diz, numa linha, o que os comandos fazem e o que conferir."
+    },
+    {
+      "id": "iniciante",
+      "rotulo": "Iniciante",
+      "titulo": "Instalação passo a passo",
+      "texto": "Ao final, você terá o Claude Code no terminal e no VS Code, com permissões seguras e as {total} skills prontas. Cada passo explica o porquê, como conferir e o que fazer se algo falhar."
+    }
+  ],
+  "passos": [
+    {
+      "id": "instalar",
+      "titulo": "Instalar o Claude Code",
+      "onde": "Terminal",
+      "faz": "Baixa e roda o instalador oficial. Depois, numa janela nova do Terminal, claude --version confirma a instalação.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "aparece um número de versão. Se não aparecer, rode claude doctor."
+      },
+      "porque": "O Claude Code é o programa que conversa com o Claude dentro do terminal e trabalha nos arquivos do seu projeto, sempre pedindo a sua permissão.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            {
+              "cmd": "curl -fsSL https://claude.ai/install.sh | bash",
+              "nota": "baixa e roda o instalador oficial (macOS, Linux ou WSL)"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh · janela nova",
+          "linhas": [
+            {
+              "cmd": "claude --version",
+              "nota": "numa janela nova do Terminal (⌘N), como pede a doc: a janela antiga ainda não conhece o comando claude"
+            },
+            {
+              "out": "$claudeVersionOutput",
+              "nota": "a resposta: a versão instalada nesta máquina"
+            }
+          ]
+        }
+      ],
+      "pronto": "o comando claude --version mostra um número de versão.",
+      "seguranca": "Copie o comando de instalação só da documentação oficial (code.claude.com). O instalador nativo se atualiza sozinho em segundo plano.",
+      "seDerErrado": "rode claude doctor: ele faz um diagnóstico da instalação e das configurações, sem abrir uma sessão.",
+      "fontes": [
+        {
+          "titulo": "Setup",
+          "url": "https://code.claude.com/docs/en/setup"
+        }
+      ]
+    },
+    {
+      "id": "criar",
+      "titulo": "Criar um projeto novo",
+      "onde": "Terminal",
+      "faz": "Cria a pasta do projeto, entra nela, liga o git e abre o Claude Code ali. Na primeira vez, o login abre no navegador.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "precisa de conta Pro, Max, Ultra, Team, Enterprise ou Console. O plano gratuito não inclui o Claude Code."
+      },
+      "porque": "O Claude Code trabalha na pasta onde você o abre. Começar numa pasta nova deixa claro tudo o que ele cria, e o git já fica pronto para os pontos de retorno do passo 4.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            {
+              "cmd": "mkdir -p ~/Projetos/meu-projeto",
+              "nota": "cria a pasta do projeto"
+            },
+            {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "entra nela"
+            },
+            {
+              "cmd": "git init",
+              "nota": "liga o git: é ele que guarda os pontos de retorno do passo 4"
+            },
+            {
+              "cmd": "claude",
+              "nota": "abre o Claude Code nesta pasta. Na primeira vez, o login abre no navegador"
+            }
+          ]
+        },
+        {
+          "tipo": "sessao",
+          "titulo": "Terminal — claude",
+          "pedido": "crie um README.md com o objetivo deste projeto",
+          "notas": {
+            "cabecalho": "versão, modelo e a pasta nova, onde o Claude vai trabalhar",
+            "pedido": "o primeiro pedido, em palavras: num projeto novo, comece pedindo para criar",
+            "modo": "Manual: o Claude pede aprovação antes de criar ou mudar arquivos. Shift+Tab troca o modo"
+          }
+        }
+      ],
+      "precisa": "uma conta Pro, Max, Ultra, Team, Enterprise ou Console. O plano gratuito do claude.ai não inclui o Claude Code.",
+      "pronto": "o navegador confirma o login e você volta ao terminal, dentro da pasta nova, pronto para o primeiro pedido.",
+      "seguranca": "Faça login só pela janela do navegador que o próprio Claude Code abrir. Nunca cole chaves de API em conversas nem em arquivos que vão para o git.",
+      "seDerErrado": "dentro de uma sessão, /login entra de novo e /logout sai da conta.",
+      "fontes": [
+        {
+          "titulo": "Quickstart",
+          "url": "https://code.claude.com/docs/en/quickstart"
+        },
+        {
+          "titulo": "Autenticação",
+          "url": "https://code.claude.com/docs/en/iam"
+        }
+      ]
+    },
+    {
+      "id": "vscode",
+      "titulo": "Conectar ao VS Code",
+      "onde": "VS Code",
+      "faz": "No VS Code: ⌘⇧X, busque “Claude Code” e clique em Install. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a extensão aparece como instalada. Ela pede o VS Code 1.94 ou mais novo."
+      },
+      "porque": "Com a extensão, o Claude Code fica dentro do editor, ao lado do seu código, e você acompanha cada mudança que ele propõe.",
+      "instrucao": "No VS Code, aperte ⌘⇧X, busque “Claude Code” e clique em Install.",
+      "janelas": [
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code",
+          "linhas": [
+            {
+              "cmd": "/ide",
+              "nota": "se o Claude Code roda num terminal fora do VS Code, liga esta sessão ao editor"
+            }
+          ]
+        }
+      ],
+      "pronto": "a extensão “Claude Code” aparece como instalada na lista de extensões.",
+      "seguranca": "Instale a extensão publicada pela Anthropic. Ela pede o VS Code 1.94 ou mais novo.",
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        }
+      ]
+    },
+    {
+      "id": "seguranca",
+      "titulo": "Trabalhar com segurança",
+      "onde": "Projeto",
+      "faz": "Salva um ponto de retorno no git, bloqueia a leitura do .env em .claude/settings.json e mostra como revisar e desfazer.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "/rewind desfaz as edições do Claude, mas não o que comandos do terminal mudaram. Para isso serve o commit."
+      },
+      "porque": "O Claude Code pede aprovação antes de rodar comandos e editar arquivos. Três hábitos deixam isso ainda mais seguro: um ponto de retorno, regras que bloqueiam segredos e uma revisão antes de publicar.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            {
+              "cmd": "git add -A"
+            },
+            {
+              "cmd": "git commit -m \"antes do Claude\"",
+              "nota": "ponto de retorno antes de uma mudança grande"
+            }
+          ]
+        },
+        {
+          "tipo": "editor",
+          "titulo": ".claude/settings.json",
+          "codigo": "{\n  \"permissions\": {\n    \"deny\": [\n      \"Read(./.env)\",\n      \"Read(./.env.*)\"\n    ]\n  }\n}",
+          "notas": {
+            "4": "regras deny: o Claude não lê o .env nem as variações dele"
+          }
+        },
+        {
+          "tipo": "sessao",
+          "titulo": "Terminal — claude",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "rode os testes"
+            }
+          ],
+          "permissao": {
+            "titulo": "Bash command",
+            "descricao": "Run the test suite",
+            "comando": "npm test"
+          },
+          "notas": {
+            "comando": "o comando que o Claude quer rodar, e por quê",
+            "opcoes": "você decide: Yes aprova só desta vez. Esc cancela",
+            "modo": "Manual: é este modo que pede a aprovação"
+          }
+        },
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code",
+          "linhas": [
+            {
+              "cmd": "/permissions",
+              "nota": "vê e edita as regras de permissão"
+            },
+            {
+              "cmd": "/rewind",
+              "nota": "desfaz as edições do Claude (ou Esc duas vezes)"
+            },
+            {
+              "cmd": "/security-review",
+              "nota": "procura falhas de segurança nas mudanças da branch"
+            }
+          ]
+        }
+      ],
+      "pronto": "/permissions mostra as regras que bloqueiam a leitura do .env.",
+      "seguranca": "Leia cada comando antes de aprovar. O modo que pula todas as permissões (bypassPermissions) é só para contêineres ou máquinas virtuais, onde o Claude não pode causar dano. O /rewind não desfaz o que comandos do terminal mudaram: para isso existe o git.",
+      "fontes": [
+        {
+          "titulo": "Permissões",
+          "url": "https://code.claude.com/docs/en/permissions"
+        },
+        {
+          "titulo": "Checkpoints",
+          "url": "https://code.claude.com/docs/en/checkpointing"
+        },
+        {
+          "titulo": "Segurança",
+          "url": "https://code.claude.com/docs/en/security"
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "titulo": "Instalar as skills",
+      "onde": "Claude Code",
+      "faz": "Instala os plugins de skills de dentro do Claude Code. Uma skill pessoal é só uma pasta com um SKILL.md.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "um plugin pode rodar código com os seus privilégios. Instale só de fontes em que você confia."
+      },
+      "porque": "Skills ensinam ao Claude jeitos de trabalhar: escrever o teste antes, diagnosticar bugs, revisar código. Elas chegam por plugins ou como uma pasta com um SKILL.md.",
+      "janelas": [
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code",
+          "linhas": [
+            {
+              "gen": "pluginCommands"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            {
+              "cmd": "mkdir -p ~/.claude/skills/apple-design",
+              "nota": "skill pessoal: uma pasta com um SKILL.md dentro"
+            }
+          ]
+        }
+      ],
+      "pronto": "ao digitar / numa sessão, aparecem os comandos das skills, como /mattpocock-skills:grill-me.",
+      "seguranca": "Um plugin pode rodar código com os seus privilégios de usuário. Instale só de fontes em que você confia e leia o painel de detalhes e o SKILL.md antes de instalar.",
+      "fontes": [
+        {
+          "titulo": "Instalar plugins",
+          "url": "https://code.claude.com/docs/en/plugins/install"
+        },
+        {
+          "titulo": "Skills",
+          "url": "https://code.claude.com/docs/en/skills"
+        }
+      ]
+    },
+    {
+      "id": "usar",
+      "titulo": "Usar a primeira skill",
+      "onde": "Claude Code",
+      "faz": "Prepara o projeto para as skills (uma vez) e testa uma: /mattpocock-skills:grill-me questiona o seu plano antes de você construir.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "o CLAUDE.md do projeto ganha a seção “Agent skills”."
+      },
+      "porque": "Uma skill transforma um bom hábito em um comando. Comece preparando o projeto e, antes de construir algo, deixe o Claude questionar o seu plano.",
+      "janelas": [
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code",
+          "linhas": [
+            {
+              "cmd": "/mattpocock-skills:setup-matt-pocock-skills",
+              "nota": "uma vez por projeto: issue tracker, etiquetas e docs"
+            }
+          ]
+        },
+        {
+          "tipo": "sessao",
+          "titulo": "Terminal — claude",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "/mattpocock-skills:grill-me Quero adicionar login ao meu app."
+            },
+            {
+              "de": "claude",
+              "perguntas": [
+                {
+                  "titulo": "Forma de login",
+                  "texto": "Vamos usar a conta do GitHub para entrar, em vez de e-mail e senha?",
+                  "recomendado": "Sim: ninguém precisa criar mais uma senha."
+                },
+                {
+                  "titulo": "O que fica protegido",
+                  "texto": "Só as páginas de edição exigem login, e a leitura continua aberta?",
+                  "recomendado": "Sim: quem só lê não precisa de conta."
+                }
+              ]
+            }
+          ],
+          "notas": {
+            "msg0": "o grill-me, antes de construir: uma entrevista sobre o seu plano",
+            "q0": "cada pergunta vem com a resposta que ele recomenda: “sim” aceita"
+          }
+        }
+      ],
+      "pronto": "o CLAUDE.md do projeto ganha a seção “Agent skills”.",
+      "seguranca": "Skills manuais só rodam quando você digita o comando. As automáticas entram sozinhas quando o assunto combina. A aba Skills mostra qual é qual.",
+      "fontes": [
+        {
+          "titulo": "Skills",
+          "url": "https://code.claude.com/docs/en/skills"
+        }
+      ]
+    }
+  ]
+}

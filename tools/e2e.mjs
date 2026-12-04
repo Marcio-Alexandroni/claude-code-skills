@@ -1,0 +1,412 @@
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const PAGE = new URL('../index.html', import.meta.url).href;
+const SHOTS = new URL('./shots/', import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+const results = [];
+const ok = (name, cond, extra = '') => results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
+
+const browser = await chromium.launch();
+
+async function open(opts = {}, hash = "#skills") {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, ...opts });
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text()); });
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('request', (r) => { if (!r.url().startsWith('file://')) problems.push('external request ' + r.url()); });
+  await page.goto(PAGE + hash);
+  return { ctx, page, problems };
+}
+const visible = (page) => page.$$eval('.card:not([hidden]) h3', (n) => n.map((x) => x.textContent));
+const statusText = (page) => page.textContent('#status');
+
+// ---------- Light mode: data, search, filter ----------
+{
+  const { ctx, page, problems } = await open({ colorScheme: 'light' });
+  ok('30 cards rendered', (await visible(page)).length === 30);
+  ok('5 groups in order', (await page.$$eval('.group h2', (n) => n.map((x) => x.textContent))).join('|') ===
+    'apple-design|thermo-nuclear|humanizer|Matt Pocock · Engineering|Matt Pocock · Productivity');
+  ok('status shows total', (await statusText(page)) === '30 skills');
+  ok('auto tags = 13', (await page.$$('.tag.auto')).length === 13);
+  ok('manual tags = 17', (await page.$$('.tag.manual')).length === 17);
+  const geometry = () => page.$$eval('.card:not([hidden])', (cs) => cs.map((c) => {
+    const r = c.getBoundingClientRect();
+    const rel = (sel) => Math.round(c.querySelector(sel).getBoundingClientRect().top - r.top);
+    return { h: Math.round(r.height), resumo: rel('.resumo'), tag: rel('.tag'), more: rel('.more'), copy: rel('.copy-cmd') };
+  }));
+  const same = (arr, k) => new Set(arr.map((x) => x[k])).size === 1;
+  const geo = await geometry();
+  ok('all cards share one height', same(geo, 'h'), [...new Set(geo.map((x) => x.h))].join(','));
+  ok('summary, tags, Copiar and Mais contexto line up in every card', same(geo, 'resumo') && same(geo, 'tag') && same(geo, 'more') && same(geo, 'copy'));
+  await page.screenshot({ path: SHOTS + 'light.png' });
+
+  await page.keyboard.press('/');
+  ok('"/" focuses search', await page.evaluate(() => document.activeElement.id === 'q'));
+  await page.keyboard.type('grill');
+  const g = await visible(page);
+  ok('search "grill"', g.join(',') === 'grill-with-docs,improve-codebase-architecture,triage,grill-me,grilling', g.join(','));
+  await page.keyboard.press('Escape');
+  ok('Esc clears search', (await visible(page)).length === 30);
+
+  await page.fill('#q', 'migracao'); // accent-insensitive match on "migração"
+  ok('accent-insensitive search', (await visible(page)).includes('wizard'), (await visible(page)).join(','));
+  await page.fill('#q', '');
+
+  await page.click('.seg button[data-filter="manual"]');
+  ok('filter Manuais = 17', (await visible(page)).length === 17, await statusText(page));
+  ok('filtering keeps the card height', (await geometry()).every((x) => x.h === geo[0].h));
+  ok('apple-design section hidden under Manuais', await page.$eval('#g-apple-design', (h) => h.closest('section').hidden));
+  await page.click('.seg button[data-filter="auto"]');
+  ok('filter Automáticas = 13', (await visible(page)).length === 13);
+  await page.waitForTimeout(600);
+  const thumb = await page.evaluate(() => {
+    const t = document.getElementById('seg-thumb').getBoundingClientRect();
+    const b = document.querySelector('[data-filter="auto"]').getBoundingClientRect();
+    return Math.abs(t.left - b.left) < 1.5 && Math.abs(t.width - b.width) < 1.5;
+  });
+  ok('segmented thumb settles under active option', thumb);
+
+  await page.fill('#q', 'zzzz');
+  ok('empty state shown', await page.isVisible('#empty'), await page.textContent('#empty-msg'));
+  await page.click('#clear');
+  ok('clear resets', (await visible(page)).length === 30 && (await statusText(page)) === '30 skills');
+
+  // ---------- Expand ----------
+  const sel = '[data-id="tdd"]';
+  await page.click(`${sel} .more`);
+  const samples = [];
+  for (let i = 0; i < 40; i++) {
+    samples.push(await page.$eval(`${sel} .panel`, (p) => p.getBoundingClientRect().height));
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(400);
+  const after = await page.$eval(`${sel} .panel`, (p) => ({ h: p.style.height, rect: p.getBoundingClientRect().height, full: p.firstChild.getBoundingClientRect().height }));
+  const monotonic = samples.every((v, i) => i === 0 || v >= samples[i - 1] - 0.01);
+  ok('expand animates without overshoot', monotonic && Math.max(...samples) <= after.full + 0.5, `max ${Math.max(...samples).toFixed(1)} / full ${after.full}`);
+  ok('expanded panel rests at height:auto', after.h === 'auto' && Math.abs(after.rect - after.full) < 1);
+  ok('aria-expanded true', (await page.getAttribute(`${sel} .more`, 'aria-expanded')) === 'true');
+  ok('panel shows path', (await page.textContent(`${sel} .path`)).endsWith('/skills/engineering/tdd/SKILL.md'));
+  ok('opening a card leaves the others at the shared height',
+    (await page.$$eval(`.card:not([hidden]):not(${sel})`, (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)))).every((h) => h === geo[0].h));
+  await page.screenshot({ path: SHOTS + 'light-open.png' });
+  await page.click(`${sel} .more`);
+  await page.waitForTimeout(900);
+  ok('collapse returns to 0 and hidden', await page.$eval(`${sel} .panel`, (p) => p.getBoundingClientRect().height === 0 && getComputedStyle(p).visibility === 'hidden'));
+
+  // ---------- Interrupt mid-flight (sampled per frame inside the page) ----------
+  const trace = await page.evaluate(async () => {
+    const card = document.querySelector('[data-id="prototype"]');
+    const btn = card.querySelector('.more');
+    const panel = card.querySelector('.panel');
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    const h = () => panel.getBoundingClientRect().height;
+    const out = [];
+    btn.click();
+    for (let i = 0; i < 6; i++) { await frame(); out.push(h()); }
+    const atReverse = h();
+    btn.click(); // reverse while opening
+    for (let i = 0; i < 60; i++) { await frame(); out.push(h()); }
+    return { out, atReverse, full: panel.firstChild.offsetHeight };
+  });
+  const deltas = trace.out.slice(1).map((v, i) => Math.abs(v - trace.out[i]));
+  const maxDelta = Math.max(...deltas);
+  ok('reversal is mid-flight', trace.atReverse > 1 && trace.atReverse < trace.full - 1, `reversed at ${trace.atReverse.toFixed(1)} of ${trace.full}`);
+  ok('reversal has no jump', maxDelta < trace.full * 0.2, `max per-frame change ${maxDelta.toFixed(1)}px`);
+  ok('reversal ends closed', trace.out.at(-1) === 0);
+
+  // ---------- Copy command next to the name ----------
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  ok('every card has a copy-command button', (await page.$$('.card .copy-cmd')).length === 30);
+  await page.click('[data-id="grill-me"] .copy-cmd');
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  ok('copy-command copies the command', clip === '/mattpocock-skills:grill-me', JSON.stringify(clip));
+  ok('copy-command shows feedback', (await page.textContent('[data-id="grill-me"] .copy-cmd')) === 'Copiado');
+  await page.waitForTimeout(1700);
+  ok('copy-command feedback resets', (await page.textContent('[data-id="grill-me"] .copy-cmd')) === 'Copiar');
+  // All 30 cards: the copied text is the slash command for that skill, built from its real name and source.
+  const cardCopies = [];
+  for (const c of await page.$$('.card')) {
+    await (await c.$('.copy-cmd')).click();
+    cardCopies.push({ id: await c.getAttribute('data-id'), clip: await page.evaluate(() => navigator.clipboard.readText()) });
+  }
+  const skillData = await page.evaluate(() => JSON.parse(document.getElementById('skills-data').textContent).skills.map((s) => ({ id: s.id, name: s.name, path: s.path })));
+  const expectCmd = (s) => (s.path.includes('/.claude/skills/') ? '/' + s.name
+    : s.path.includes('/mattpocock-skills/') ? '/mattpocock-skills:' + s.name : '/humanizer:' + s.name);
+  const wrongCards = cardCopies.filter((c) => c.clip !== expectCmd(skillData.find((s) => s.id === c.id)));
+  ok('every card copies exactly its skill command', cardCopies.length === 30 && wrongCards.length === 0, JSON.stringify(wrongCards));
+  ok('main keeps bottom spacing', (await page.$eval('main', (m) => getComputedStyle(m).paddingBottom)) === '80px');
+  await page.$eval('#g-mp-productivity', (e) => e.scrollIntoView());
+  await page.evaluate(() => scrollBy(0, -80));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + 'copy-cmd.png' });
+
+  ok('no console errors / external requests (light)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// ---------- Dark mode ----------
+{
+  const { ctx, page, problems } = await open({ colorScheme: 'dark' });
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  ok('dark mode background', bg === 'rgb(0, 0, 0)', bg);
+  await page.click('[data-id="humanizer"] .more');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, document.getElementById('toolbar').getBoundingClientRect().top + scrollY + 260));
+  await page.waitForTimeout(250);
+  ok('toolbar scroll edge appears', await page.$eval('#toolbar', (t) => t.classList.contains('scrolled')));
+  await page.screenshot({ path: SHOTS + 'dark-open.png' });
+  ok('no console errors (dark)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// ---------- Light / dark button ----------
+{
+  const { ctx, page, problems } = await open({ colorScheme: 'light' });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const label = () => page.$eval('#theme', (b) => b.innerText.trim());
+  ok('theme follows the system at first', (await page.getAttribute('html', 'data-theme')) === 'light' && (await label()) === 'Modo claro', await label());
+  const place = await page.evaluate(() => {
+    const b = document.getElementById('theme').getBoundingClientRect();
+    const i = document.querySelector('.theme-icon').getBoundingClientRect();
+    const tabs = document.getElementById('tabs').getBoundingClientRect();
+    const wrap = document.querySelector('.hero').getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(document.querySelector('.hero')).paddingRight);
+    return { row: Math.abs((b.top + b.bottom) / 2 - (tabs.top + tabs.bottom) / 2) < 2, right: Math.abs(i.right - (wrap.right - pad)) < 6, icon: [i.width, i.height], inBar: !!document.querySelector('#toolbar #theme') };
+  });
+  ok('theme button sits on the tabs row, on the right', place.row && place.right && !place.inBar, JSON.stringify(place));
+  ok('theme icon is a 44px circle', place.icon[0] === 44 && place.icon[1] === 44, place.icon.join('x'));
+  await page.click('#theme');
+  await page.waitForTimeout(600);
+  ok('theme button switches to dark', (await bg()) === 'rgb(0, 0, 0)' && (await label()) === 'Modo noturno', `${await bg()} ${await label()}`);
+  await page.screenshot({ path: SHOTS + 'theme-dark.png' });
+  await page.reload();
+  ok('dark choice survives a reload', (await page.getAttribute('html', 'data-theme')) === 'dark');
+  await page.click('#theme');
+  await page.waitForTimeout(600);
+  ok('back to the system theme clears the saved choice',
+    (await page.getAttribute('html', 'data-theme')) === 'light' && (await page.evaluate(() => localStorage.getItem('theme'))) === null);
+  ok('no console errors (theme)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// ---------- Install trail + tabs ----------
+{
+  const { ctx, page, problems } = await open({ colorScheme: 'light' }, '');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const selected = () => page.$eval('[role="tab"][aria-selected="true"]', (b) => b.dataset.tab);
+  ok('trail is the first tab on a fresh visit', (await selected()) === 'trilha' && (await page.isVisible('#steps')) && !(await page.isVisible('#toolbar')));
+  // Progress dock: beside the title at first, then pinned 16px from the top while scrolling.
+  const dockGeo = () => page.evaluate(() => {
+    const d = document.getElementById('progress-dock');
+    const h1 = [...document.querySelectorAll('.hero-variant')].find((v) => !v.classList.contains('is-off') && v.querySelector('h1')).querySelector('h1');
+    const a = d.getBoundingClientRect(), b = h1.getBoundingClientRect();
+    return { hidden: d.hidden, has: !!d.querySelector('#progress-text') && d.querySelector('#progress-text').checkVisibility(),
+      vsHidden: d.querySelector('[data-guide="vscode"]')?.hidden, dCenter: a.top + a.height / 2, hCenter: b.top + b.height / 2, top: a.top,
+      right: Math.round(innerWidth - a.right), wrapRight: Math.round(innerWidth - document.querySelector('.hero').getBoundingClientRect().right + parseFloat(getComputedStyle(document.querySelector('.hero')).paddingRight)) };
+  });
+  const g0 = await dockGeo();
+  ok('PC: the trail progress sits on the title line, at the right edge', !g0.hidden && g0.has && g0.vsHidden && Math.abs(g0.dCenter - g0.hCenter) < 2 && Math.abs(g0.right - g0.wrapRight) < 2, JSON.stringify(g0));
+  await page.evaluate(() => scrollTo(0, 2500));
+  await page.waitForTimeout(150);
+  const g1 = await dockGeo();
+  ok('PC: the progress follows the scroll, pinned near the top', !g1.hidden && g1.top === 16, JSON.stringify(g1));
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(150);
+  const hero = () => page.evaluate(() => {
+    const on = [...document.querySelectorAll('.hero-variant')].filter((x) => getComputedStyle(x).visibility === 'visible');
+    return { h1: on.map((v) => v.querySelector('h1')?.textContent).filter(Boolean).join('|'), chips: on.flatMap((v) => [...v.querySelectorAll('.stats li')].map((li) => li.textContent)),
+      levels: on.flatMap((v) => [...v.querySelectorAll('#level button')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))), title: document.title,
+      tabsTop: document.getElementById('tabs').getBoundingClientRect().top + scrollY, visibleH1s: [...document.querySelectorAll('h1')].filter((h) => h.checkVisibility({ visibilityProperty: true })).length };
+  });
+  const heroTrail = await hero();
+  ok('trail opens in Avançado, with its own title and the level picker', heroTrail.h1 === 'Instalação rápida' && heroTrail.title.startsWith('Instalação rápida') &&
+    heroTrail.levels.join() === 'Avançado*,Iniciante' && heroTrail.chips.length === 0 && heroTrail.visibleH1s === 1, JSON.stringify(heroTrail));
+  const stepView = () => page.$eval('[data-step="criar"]', (s) => {
+    const shown = (sel) => [...s.querySelectorAll(sel)].filter((e) => e.checkVisibility()).length;
+    return { does: shown('.does'), why: shown('.why'), facts: shown('.fact'), warn: shown('.fact.warn'), machine: shown('.machine'), wins: shown('.win') };
+  });
+  const adv = await stepView();
+  ok('Avançado: one line of what it does, one signal, the window', adv.does === 1 && adv.why === 0 && adv.facts === 1 && adv.warn === 1 && adv.machine === 0 && adv.wins === 2, JSON.stringify(adv));
+  const textHeight = () => page.$$eval('#steps .step-text', (n) => n.reduce((a, e) => a + e.offsetHeight, 0));
+  const advHeight = await textHeight();
+  await page.click('#level [data-level="iniciante"]');
+  await page.waitForTimeout(400);
+  const ini = await stepView();
+  const heroIni = await hero();
+  ok('Iniciante: the full explanation', ini.does === 0 && ini.why === 1 && ini.facts >= 3 && ini.wins === 2, JSON.stringify(ini));
+  ok('Iniciante changes the header, not the tabs position', heroIni.h1 === 'Instalação passo a passo' && Math.abs(heroIni.tabsTop - heroTrail.tabsTop) < 0.5, JSON.stringify(heroIni));
+  ok('Avançado is the compact one (step texts)', advHeight < (await textHeight()) * 0.7);
+  const levelThumb = await page.evaluate(() => {
+    const t = document.getElementById('level-thumb').getBoundingClientRect(), b = document.querySelector('#level [data-level="iniciante"]').getBoundingClientRect();
+    return Math.abs(t.left - b.left) < 1.5 && Math.abs(t.width - b.width) < 1.5;
+  });
+  ok('level thumb settles under the chosen level', levelThumb);
+  await page.reload();
+  ok('chosen level survives a reload', (await hero()).h1 === 'Instalação passo a passo');
+  await page.click('#level [data-level="avancado"]');
+  const titles = await page.$$eval('#steps .step h3', (n) => n.map((x) => x.textContent));
+  ok('6 steps in order', titles.join('|') === 'Instalar o Claude Code|Criar um projeto novo|Conectar ao VS Code|Trabalhar com segurança|Instalar as skills|Usar a primeira skill', titles.join('|'));
+  const here = () => page.$$eval('#steps .step.is-current', (n) => n.map((x) => x.dataset.step));
+  ok('"Você está aqui" starts at step 1', (await here()).join() === 'instalar');
+  ok('every step has Pronto quando, Segurança and an official source',
+    await page.$$eval('#steps .step', (steps) => steps.every((s) => s.querySelector('.fact.ready') && s.querySelector('.fact.safe') &&
+      [...s.querySelectorAll('.sources a')].length && [...s.querySelectorAll('.sources a')].every((a) => a.href.startsWith('https://code.claude.com/docs/')))));
+  ok('version output in the window is this machine’s', (await page.$eval('[data-step="instalar"] .t-out', (e) => e.firstChild.textContent)).endsWith('(Claude Code)'));
+  const win = await page.$eval('.win', (w) => getComputedStyle(w).backgroundColor);
+  ok('code windows stay dark in light mode', win === 'rgb(29, 29, 31)', win);
+  // Every Copiar must put exactly one runnable command on the clipboard: the one on its line.
+  const expected = await page.evaluate(() => JSON.parse(document.getElementById('skills-data').textContent)
+    .trail.passos.flatMap((p) => p.janelas.flatMap((w) => (w.linhas ?? []).filter((l) => l.cmd).map((l) => l.cmd))));
+  const copied = [];
+  for (const b of await page.$$('#steps .line-copy')) { await b.click(); copied.push(await page.evaluate(() => navigator.clipboard.readText())); }
+  ok('trail: one Copiar per command, each copies exactly its command', copied.length === expected.length && copied.every((c, i) => c === expected[i]) &&
+    copied.every((c) => !c.includes('\n') && !/^(~ %|>)/.test(c)), JSON.stringify(copied));
+  ok('trail: no window copies several commands at once', (await page.$$('#steps .win:not([data-kind="editor"]) .win-copy')).length === 0);
+  ok('step 1: claude --version runs in a new terminal window, as the docs say',
+    (await page.$$eval('[data-step="instalar"] .win', (w) => w.map((x) => x.getAttribute('aria-label')))).join('|') === 'Terminal — zsh|Terminal — zsh · janela nova');
+  const clip = copied[0];
+  ok('install Copiar is the official command', clip === 'curl -fsSL https://claude.ai/install.sh | bash', JSON.stringify(clip));
+  await page.click('[data-step="seguranca"] [data-kind="editor"] .win-copy');
+  const json = await page.evaluate(() => navigator.clipboard.readText());
+  ok('editor Copiar copies valid JSON', (() => { try { return JSON.parse(json).permissions.deny.includes('Read(./.env)'); } catch { return false; } })());
+
+  await page.click('[data-step="instalar"] .done-btn');
+  await page.waitForTimeout(900);
+  const prog = await page.evaluate(() => ({
+    text: document.getElementById('progress-text').textContent,
+    now: document.getElementById('progress-track').getAttribute('aria-valuenow'),
+    fill: new DOMMatrix(getComputedStyle(document.getElementById('progress-fill')).transform).a,
+  }));
+  ok('Concluí updates the progress to 1 de 6', prog.text.includes('1 de 6') && prog.now === '1' && Math.abs(prog.fill - 1 / 6) < 0.01, JSON.stringify(prog));
+  ok('"Você está aqui" moves to step 2', (await here()).join() === 'criar');
+  await page.screenshot({ path: SHOTS + 'trail.png' });
+  await page.reload();
+  ok('progress survives a reload', (await page.$$eval('#steps .step.is-done', (n) => n.map((x) => x.dataset.step))).join() === 'instalar');
+
+  await page.focus('#tab-trilha');
+  await page.keyboard.press('ArrowRight');
+  ok('arrow keys move between tabs (Trilha → VS Code)', (await selected()) === 'vscode' && (await page.evaluate(() => document.activeElement.id)) === 'tab-vscode');
+  await page.keyboard.press('ArrowRight');
+  ok('arrow keys move between tabs (VS Code → Skills)', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'tab-skills');
+  await page.waitForTimeout(500);
+  const thumbOk = await page.evaluate(() => {
+    const t = document.getElementById('tabs-thumb').getBoundingClientRect();
+    const b = document.getElementById('tab-skills').getBoundingClientRect();
+    return Math.abs(t.left - b.left) < 1.5 && Math.abs(t.width - b.width) < 1.5;
+  });
+  ok('tab thumb settles under the active tab', thumbOk);
+  const heroSkills = await hero();
+  ok('skills tab has its own title and numbers', heroSkills.h1 === 'Skills instaladas' && heroSkills.title.startsWith('Skills instaladas') &&
+    heroSkills.chips.join('|') === '30 skills|13 automáticas|17 manuais|5 origens' && heroSkills.visibleH1s === 1, JSON.stringify(heroSkills.chips));
+  ok('switching tabs does not move the tabs', Math.abs(heroSkills.tabsTop - heroTrail.tabsTop) < 0.5, `${heroTrail.tabsTop} → ${heroSkills.tabsTop}`);
+  ok('Skills tab shows the toolbar and the cards', (await page.isVisible('#toolbar')) && (await visible(page)).length === 30 && !(await page.isVisible('#steps')));
+  ok('Skills tab: no floating progress', await page.evaluate(() => document.getElementById('progress-dock').hidden));
+  await page.goto(PAGE);
+  ok('last tab is remembered', (await selected()) === 'skills');
+  await page.goto(PAGE + '#trilha');
+  await page.click('#go-skills');
+  ok('the trail ends by opening the VS Code tab', (await selected()) === 'vscode' && (await page.evaluate(() => location.hash)) === '#vscode');
+  const atStart = () => page.evaluate(() => {
+    const h1 = [...document.querySelectorAll('.hero-variant:not(.is-off) h1')][0];
+    return { y: scrollY, h1: h1?.textContent, h1Top: Math.round(h1?.getBoundingClientRect().top ?? -1), focus: document.activeElement.id };
+  });
+  const s1 = await atStart();
+  ok('the next guide opens at its beginning: title on screen, focus on its tab', s1.y === 0 && s1.h1 === 'Claude Code no VS Code' && s1.h1Top > 0 && s1.focus === 'tab-vscode', JSON.stringify(s1));
+
+  // ---------- VS Code tab ----------
+  await page.waitForTimeout(400);
+  const vs = await page.evaluate(() => {
+    const steps = [...document.querySelectorAll('#vs-steps .step')];
+    const marksOk = steps.every((s) => {
+      const legend = s.querySelectorAll('.marks li').length;
+      const onScreen = s.querySelectorAll('.win .mark').length;
+      return legend === onScreen;
+    });
+    return {
+      h1: [...document.querySelectorAll('.hero-variant')].filter((v) => getComputedStyle(v).visibility === 'visible').map((v) => v.querySelector('h1')?.textContent).filter(Boolean).join(),
+      titles: steps.map((s) => s.querySelector('h3').textContent),
+      kinds: [...document.querySelectorAll('#vs-steps .win')].map((w) => w.dataset.kind),
+      marksOk,
+      ext: document.querySelector('#vs-steps [data-step="extensao"] .vsc-ext-page')?.textContent ?? '',
+      repos: [...document.querySelectorAll('#vs-steps .gh-url')].map((u) => u.textContent),
+      bg: getComputedStyle(document.querySelector('#vs-steps .vsc-body')).backgroundColor,
+      trailVisible: !!document.getElementById('steps').checkVisibility(),
+    };
+  });
+  ok('VS Code tab: own header and 7 steps', vs.h1 === 'Claude Code no VS Code' && vs.titles.length === 7 && !vs.trailVisible, JSON.stringify(vs.titles));
+  ok('VS Code tab: VS Code screens and one GitHub window per plugin repo', vs.kinds.filter((k) => k === 'vscode').length === 6 &&
+    vs.repos.join() === 'github.com/mattpocock/skills,github.com/blader/humanizer', JSON.stringify(vs.repos));
+  ok('every numbered marker on a screen has its line in the legend', vs.marksOk);
+  ok('extension screen shows this machine’s extension', vs.ext.includes('Claude Code for VS Code') && vs.ext.includes('Anthropic') && /v2\.\d+\.\d+/.test(vs.ext), vs.ext);
+  ok('screens stay dark in light mode', vs.bg === 'rgb(31, 31, 31)', vs.bg);
+  await page.click('#vs-steps [data-kind="vscode"] .win-copy');
+  const diffJson = await page.evaluate(() => navigator.clipboard.readText());
+  ok('diff screen Copiar copies the settings file', (() => { try { return JSON.parse(diffJson).permissions.deny.length === 2; } catch { return false; } })());
+  await page.click('#vs-steps [data-step="extensao"] .done-btn');
+  await page.waitForTimeout(700);
+  ok('VS Code guide has its own progress', (await page.textContent('#vs-progress-text')).includes('1 de 7') && (await page.textContent('#progress-text')).includes('de 6'));
+  await page.click('#vs-go-skills');
+  ok('"Ver as 30 skills" opens the Skills tab', (await selected()) === 'skills' && (await page.evaluate(() => location.hash)) === '#skills');
+  await page.waitForTimeout(300);
+  const s2 = await atStart();
+  ok('"Ver as 30 skills" opens the Skills tab at its beginning', s2.y === 0 && s2.h1 === 'Skills instaladas' && s2.h1Top > 0 && s2.focus === 'tab-skills', JSON.stringify(s2));
+  await page.goto(PAGE + '#trilha');
+  await page.keyboard.press('/');
+  ok('"/" jumps to the search, even from the trail', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'q');
+  const trailMarks = await page.$$eval('#steps .step', (steps) => steps.map((s) => ({
+    id: s.dataset.step, onScreen: [...s.querySelectorAll('.win .mark')].map((m) => m.textContent).join(),
+    legend: [...s.querySelectorAll('.marks li .mark')].map((m) => m.textContent).join() })));
+  ok('trail: every step numbers its screens 1..n and the legend matches', trailMarks.every((m) => m.onScreen && m.onScreen === m.legend &&
+    m.onScreen === Array.from({ length: m.onScreen.split(',').length }, (_, i) => i + 1).join()), JSON.stringify(trailMarks));
+  const sessions = await page.$$eval('#steps .win[data-kind="sessao"]', (w) => w.map((x) => x.querySelector('.cc-head').textContent + ' | ' + x.querySelector('.cc-mode').textContent));
+  ok('trail: session screens show this machine’s version, model and mode', sessions.length === 3 && sessions.every((t) => /v2\.\d+\.\d+/.test(t) && t.includes('opus') && t.endsWith('| Manual')), JSON.stringify(sessions));
+  ok('trail: the permission prompt uses the documented wording', (await page.textContent('[data-step="seguranca"] .cc-perm')).includes('Do you want to proceed?'));
+  ok('no console errors / external requests (trail)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ colorScheme: 'dark' }, '#trilha');
+  await page.$eval('[data-step="seguranca"]', (e) => e.scrollIntoView());
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + 'trail-dark.png' });
+  await ctx.close();
+}
+
+// ---------- Reduced motion + reduced transparency ----------
+{
+  const { ctx, page, problems } = await open({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.click('[data-id="tdd"] .more');
+  const st = await page.$eval('[data-id="tdd"] .panel', (p) => ({ h: p.style.height, tf: p.firstChild.style.transform, tr: getComputedStyle(p.firstChild).transitionProperty }));
+  ok('reduced motion: opens instantly, no transform', st.h === 'auto' && st.tf === '', JSON.stringify(st));
+  ok('reduced motion: content cross-fades', st.tr.includes('opacity'), st.tr);
+  ok('no console errors (reduced)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+  const bf = await page.$eval('#toolbar', (t) => getComputedStyle(t).backdropFilter);
+  ok('reduced transparency: no blur', bf === 'none', bf);
+  await ctx.close();
+}
+
+// ---------- Narrow screen ----------
+{
+  const { ctx, page, problems } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  ok('mobile: no horizontal overflow', !overflow);
+  await page.goto(PAGE + '#trilha');
+  ok('mobile: progress stays at the top of the trail, no floating card', await page.evaluate(() =>
+    document.getElementById('progress-dock').hidden && !!document.querySelector('#trail-head .progress') && document.querySelector('#trail-head .progress').checkVisibility()));
+  await page.screenshot({ path: SHOTS + 'mobile.png' });
+  ok('no console errors (mobile)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+await browser.close();
+console.log(results.join('\n'));
+if (results.some((r) => r.startsWith('FAIL'))) process.exit(1);
