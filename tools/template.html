@@ -342,6 +342,9 @@
   .machine.todo svg { color: #c27800; }
   [data-theme="dark"] .machine.todo svg { color: #ffd60a; }
 
+  /* A concluded step keeps its title, description, windows and sources: the
+     how-to (Pronto quando, Atenção, Segurança, Como…) is no longer needed. */
+  .step.is-done .facts, .step.is-done .machine, .step.is-done .todo-line { display: none; }
   .step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.25rem; }
   .done-btn {
     display: inline-flex; align-items: center; gap: 0.45rem;
@@ -1708,7 +1711,7 @@
   // Inline `code` and ⌘-style keys inside the step texts.
   function richText(text) {
     const parts = [];
-    for (const piece of text.split(/(⌘⇧[A-Z]|~\/\.claude\/settings\.json|git (?:config|clone|pull|push|status|fetch|diff|reset|commit|add|remote)(?: --[a-z]+)?|gh (?:auth|repo) [a-z]+|--private|attribution|Co-Authored-By|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude [a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
+    for (const piece of text.split(/(⌘⇧[A-Z]|~\/\.claude\/settings\.json|git (?:config|clone|pull|push|status|fetch|diff|reset|commit|add|remote)(?: --[a-z]+)?|gh (?:auth|repo) [a-z]+|--private|attribution|Co-Authored-By|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude --[a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
       if (!piece) continue;
       if (/^@/.test(piece)) parts.push(el('code', { text: piece }));
       else if (/^⌘⇧/.test(piece)) parts.push(el('kbd', { class: 'key', text: piece }));
@@ -1829,9 +1832,13 @@
     function saveDone() { try { localStorage.setItem(storageKey, JSON.stringify([...done])); } catch { /* not persisted */ } }
     function toggleDone(id) {
       const i = STEPS.findIndex((p) => p.id === id);
+      // The steps above, and this one, shrink or grow: keep the button that was clicked under the pointer.
+      const anchor = stepDom[i].doneBtn, before = anchor.getBoundingClientRect().top;
       doneUpTo(done.has(id) ? i - 1 : i);
       saveDone();
       renderProgress(true);
+      const shift = anchor.getBoundingClientRect().top - before;
+      if (Math.abs(shift) > 0.5) scrollBy({ top: shift, behavior: 'instant' });
     }
     progressReset.addEventListener('click', () => { done.clear(); saveDone(); renderProgress(true); });
     renderProgress(false);
