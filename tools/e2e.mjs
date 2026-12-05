@@ -306,6 +306,19 @@ const statusText = (page) => page.textContent('#status');
   await page.click('[data-step="vscode"] .done-btn');
   await page.click('[data-step="criar"] .done-btn');
   await page.waitForTimeout(300);
+  // The green ✓ undoes its step and every one after it.
+  await page.click('[data-step="skills"] .done-btn');
+  await page.waitForTimeout(300);
+  await page.$eval('[data-step="vscode"] .step-node', (n) => n.scrollIntoView({ block: 'center' }));
+  const nodeBefore = await page.$eval('[data-step="vscode"] .step-node', (n) => ({ y: n.getBoundingClientRect().top, label: n.getAttribute('aria-label'), disabled: n.disabled }));
+  await page.click('[data-step="vscode"] .step-node');
+  await page.waitForTimeout(300);
+  const nodeAfter = await page.$eval('[data-step="vscode"] .step-node', (n) => n.getBoundingClientRect().top);
+  ok('the ✓ of step 3 undoes steps 3–5 and keeps 1–2', (await doneState()) === 'D Db -b -b -b -b' && nodeBefore.label === 'Desmarcar o passo 3 e os seguintes' && !nodeBefore.disabled, await doneState() + ' ' + JSON.stringify(nodeBefore));
+  ok('the clicked ✓ stays under the pointer', Math.abs(nodeAfter - nodeBefore.y) < 2, `${nodeBefore.y} → ${nodeAfter}`);
+  ok('an open step’s number is not a button', await page.$eval('[data-step="usar"] .step-node', (n) => n.disabled && n.getAttribute('aria-hidden') !== null));
+  await page.click('[data-step="criar"] .step-node'); // ✓ of the last concluded step: undoes only it
+  await page.waitForTimeout(300);
   ok('undoing step by step goes back to 1 de 6', (await doneState()) === 'Db -b -b -b -b -b' && (await page.textContent('#progress-text')).includes('1 de 6'), await doneState());
 
   await page.focus('#tab-trilha');

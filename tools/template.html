@@ -291,6 +291,11 @@
     font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-2);
     transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   }
+  button.step-node { border: 0; padding: 0; font: inherit; font-weight: 700; cursor: default; -webkit-tap-highlight-color: transparent; }
+  .step.is-done button.step-node { cursor: pointer; }
+  .step.is-done button.step-node:hover { background: color-mix(in srgb, var(--auto-fg) 82%, #000); }
+  .step.is-done button.step-node:active { transform: scale(0.94); }
+  button.step-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .step-node > * { grid-area: 1 / 1; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
   .step-node svg { width: 1.125rem; height: 1.125rem; opacity: 0; transform: scale(0.4); }
   .step.is-current .step-node { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
@@ -1738,8 +1743,9 @@
       });
       const hid = prefix + 'st-' + p.id;
       const li = el('li', { class: 'step', 'data-step': p.id, 'aria-labelledby': hid },
-        el('div', { class: 'step-rail', 'aria-hidden': 'true' },
-          el('span', { class: 'step-node' }, el('span', { class: 'num', text: String(i + 1) }), svg(ICON_STEP_DONE))),
+        el('div', { class: 'step-rail' },
+          el('button', { class: 'step-node', type: 'button', disabled: true, 'aria-hidden': 'true' },
+            el('span', { class: 'num', 'aria-hidden': 'true', text: String(i + 1) }), svg(ICON_STEP_DONE))),
         el('div', { class: 'step-text' },
           el('p', { class: 'step-eyebrow' }, `Passo ${i + 1} de ${STEPS.length} · ${p.onde}`, el('span', { class: 'here', text: 'Você está aqui' })),
           el('h3', { id: hid, text: p.titulo }),
@@ -1775,7 +1781,10 @@
       );
       stepsRoot.append(li);
       doneBtn.addEventListener('click', () => toggleDone(p.id));
-      return { id: p.id, li, doneBtn };
+      // The green ✓ of a concluded step undoes it and every step after it; the ones before stay.
+      const node = li.querySelector('.step-node');
+      node.addEventListener('click', () => { if (done.has(p.id)) setDone(i - 1, node); });
+      return { id: p.id, li, doneBtn, node };
     });
     const goBtn = $('go-skills');
     goBtn.textContent = next.label;
@@ -1815,6 +1824,11 @@
         st.doneBtn.setAttribute('aria-pressed', String(isDone));
         st.doneBtn.replaceChildren(...(isDone ? [svg(ICON_CHECK), 'Concluído'] : ['Concluí este passo']));
         st.doneBtn.title = isDone ? 'Marcar como não concluído' : '';
+        st.node.disabled = !isDone;
+        st.node.toggleAttribute('aria-hidden', !isDone);
+        const label = i < last ? `Desmarcar o passo ${i + 1} e os seguintes` : `Desmarcar o passo ${i + 1}`;
+        if (isDone) { st.node.setAttribute('aria-label', label); st.node.title = label; }
+        else { st.node.removeAttribute('aria-label'); st.node.removeAttribute('title'); }
       }
       const n = done.size;
       progressText.replaceChildren(...(n === STEPS.length
@@ -1832,9 +1846,13 @@
     function saveDone() { try { localStorage.setItem(storageKey, JSON.stringify([...done])); } catch { /* not persisted */ } }
     function toggleDone(id) {
       const i = STEPS.findIndex((p) => p.id === id);
-      // The steps above, and this one, shrink or grow: keep the button that was clicked under the pointer.
-      const anchor = stepDom[i].doneBtn, before = anchor.getBoundingClientRect().top;
-      doneUpTo(done.has(id) ? i - 1 : i);
+      setDone(done.has(id) ? i - 1 : i, stepDom[i].doneBtn);
+    }
+    // Conclude steps 1..i+1 (i = -1: none). Steps shrink or grow as they change:
+    // keep whatever was clicked under the pointer.
+    function setDone(i, anchor) {
+      const before = anchor.getBoundingClientRect().top;
+      doneUpTo(i);
       saveDone();
       renderProgress(true);
       const shift = anchor.getBoundingClientRect().top - before;
