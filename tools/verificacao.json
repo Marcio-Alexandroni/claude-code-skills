@@ -1,0 +1,265 @@
+{
+  "titulo": "Do pedido ao site no ar",
+  "texto": "A verificação de tudo o que as abas anteriores montaram: um projeto de verdade, do pedido em palavras ao site publicado no GitHub Pages, com commits só seus.",
+  "passos": [
+    {
+      "id": "planejar",
+      "titulo": "Pedir em palavras, no Plan mode",
+      "onde": "Claude Code",
+      "faz": "Na pasta do projeto, abra o Claude no Plan mode e descreva o que quer ver. Ele lê o projeto e responde com um plano, sem criar nem mudar arquivos.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "o Claude responde com um plano e a pasta continua igual. Peça mudanças no plano até ele ficar do seu jeito."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — meu-projeto",
+          "linhas": [
+            {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "a pasta da trilha, já ligada ao GitHub"
+            },
+            {
+              "cmd": "claude --permission-mode plan",
+              "nota": "abre o Claude já no Plan mode. Numa sessão aberta, Shift+Tab troca de modo"
+            }
+          ]
+        },
+        {
+          "tipo": "sessao",
+          "titulo": "Terminal — claude",
+          "modo": "plan",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "crie uma página index.html que mostra a hora atual e atualiza a cada segundo"
+            },
+            {
+              "de": "claude",
+              "texto": "Plano: um único index.html, sem dependências. A hora em fonte grande e, abaixo, a data por extenso. Ela muda a cada virada de segundo. Para conferir, abra o arquivo no navegador. Se estiver bom, é só confirmar."
+            }
+          ],
+          "notas": {
+            "msg0": "o pedido, em palavras: o que você quer ver, não como fazer",
+            "modo": "⏸ plan mode on: o Claude só lê e planeja até você aprovar"
+          }
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Plan mode",
+          "url": "https://code.claude.com/docs/en/common-workflows"
+        }
+      ]
+    },
+    {
+      "id": "construir",
+      "titulo": "Aprovar e revisar o código",
+      "onde": "Claude Code",
+      "faz": "Responda que o plano está aprovado. O Claude cria o index.html e mostra cada mudança antes de gravar: no VS Code, o antes e o depois lado a lado.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "leia o que muda antes de aceitar. No modo Manual, nada é gravado sem o seu Accept."
+      },
+      "janelas": [
+        {
+          "tipo": "vscode",
+          "tela": "diff",
+          "arquivo": "index.html",
+          "semCopiar": true,
+          "codigo": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<title>Relógio</title>\n<h1 id=\"hora\"></h1>\n<p id=\"data\"></p>\n<script>\n  function tique() {\n    const agora = new Date();\n    hora.textContent = agora.toLocaleTimeString('pt-BR');\n    data.textContent = agora.toLocaleDateString('pt-BR', { dateStyle: 'full' });\n  }\n  tique();\n  setInterval(tique, 1000);\n</script>",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "aprovado, pode seguir com o plano"
+            },
+            {
+              "de": "claude",
+              "texto": "Vou criar o index.html com a hora e a data. Revise a mudança ao lado."
+            }
+          ]
+        }
+      ],
+      "marcas": [
+        "Manual: cada mudança espera o seu Accept",
+        "Accept grava o arquivo; Reject descarta"
+      ],
+      "fontes": [
+        {
+          "titulo": "VS Code",
+          "url": "https://code.claude.com/docs/en/vs-code"
+        },
+        {
+          "titulo": "Plan mode",
+          "url": "https://code.claude.com/docs/en/common-workflows"
+        }
+      ]
+    },
+    {
+      "id": "ver",
+      "titulo": "Ver funcionando e ajustar",
+      "onde": "Terminal",
+      "faz": "Abra a página no navegador e confira. Para mudar algo, peça em palavras na mesma sessão. Se não gostar do resultado, /rewind volta ao ponto anterior.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a hora bate com o relógio do computador e avança de um em um segundo. Depois de cada ajuste, recarregue a página."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — meu-projeto",
+          "linhas": [
+            {
+              "cmd": "open index.html",
+              "nota": "abre a página no navegador padrão"
+            }
+          ]
+        },
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code",
+          "linhas": [
+            {
+              "cmd": "deixe o fundo azul-escuro e a hora ainda maior",
+              "nota": "um ajuste, em palavras"
+            },
+            {
+              "cmd": "/rewind",
+              "nota": "não gostou? volta o código e a conversa a um ponto anterior"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Checkpoints e /rewind",
+          "url": "https://code.claude.com/docs/en/checkpointing"
+        }
+      ]
+    },
+    {
+      "id": "enviar",
+      "titulo": "Commit e push pelo chat",
+      "onde": "Claude Code",
+      "faz": "Peça o commit em palavras. O Claude escolhe os arquivos, escreve a mensagem e envia para o GitHub. O commit sai só com o seu nome, como configurado na aba GitHub.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "diga “na main”: sem isso, o Claude costuma propor uma branch nova, e o site do passo 5 é publicado a partir da main. Aprove cada comando git que ele pedir."
+      },
+      "janelas": [
+        {
+          "tipo": "sessao",
+          "titulo": "Terminal — claude",
+          "chat": [
+            {
+              "de": "voce",
+              "texto": "faça commit das mudanças na main e envie para o GitHub"
+            },
+            {
+              "de": "claude",
+              "texto": "Fiz o commit “Adiciona página com relógio ao vivo” na main e enviei ao GitHub. O push foi aceito."
+            }
+          ],
+          "notas": {
+            "msg0": "em palavras, com “na main”"
+          }
+        },
+        {
+          "tipo": "github",
+          "tela": "commits",
+          "commits": [
+            {
+              "mensagem": "Adiciona página com relógio ao vivo",
+              "claude": false,
+              "nota": "o commit do Claude, assinado só por você"
+            },
+            {
+              "mensagem": "Primeiro commit",
+              "claude": false
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Git com o Claude",
+          "url": "https://code.claude.com/docs/en/common-workflows"
+        },
+        {
+          "titulo": "attribution",
+          "url": "https://code.claude.com/docs/en/settings-reference#attribution"
+        }
+      ]
+    },
+    {
+      "id": "publicar",
+      "titulo": "Publicar no GitHub Pages",
+      "onde": "Terminal",
+      "faz": "No GitHub Free, o Pages publica só repositórios públicos. Confira a lista de arquivos, torne o repositório público e ligue o Pages a partir da main. O último comando mostra o endereço.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "público quer dizer que qualquer pessoa lê todos os arquivos e todo o histórico. Se git ls-files mostrar .env, senhas ou chaves, pare aqui. O site pode levar até 10 minutos para aparecer."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — meu-projeto",
+          "linhas": [
+            {
+              "cmd": "git ls-files",
+              "nota": "tudo o que vai ficar público: nada de .env, senhas ou chaves"
+            },
+            {
+              "out": ".gitignore\nindex.html"
+            },
+            {
+              "cmd": "gh repo edit --visibility public --accept-visibility-change-consequences",
+              "nota": "torna o repositório público. O gh exige essa confirmação explícita"
+            },
+            {
+              "cmd": "gh api -X POST \"repos/{owner}/{repo}/pages\" -f \"source[branch]=main\" -f \"source[path]=/\"",
+              "nota": "liga o Pages: publica a main, a partir da raiz. O gh troca {owner} e {repo} pelos desta pasta"
+            },
+            {
+              "cmd": "gh api \"repos/{owner}/{repo}/pages\" --jq .html_url",
+              "nota": "mostra o endereço do site"
+            },
+            {
+              "out": "https://seu-usuario.github.io/meu-projeto/",
+              "nota": "abra no navegador: é o seu site, no ar"
+            }
+          ]
+        },
+        {
+          "tipo": "github",
+          "tela": "pages",
+          "endereco": "https://seu-usuario.github.io/meu-projeto/",
+          "notas": {
+            "fonte": "Deploy from a branch: publica os arquivos de uma branch",
+            "branch": "main e / (root): o mesmo que o comando acima",
+            "noAr": "o endereço do site, quando ele entra no ar"
+          }
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Criar um site no Pages",
+          "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site"
+        },
+        {
+          "titulo": "Fonte de publicação",
+          "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site"
+        },
+        {
+          "titulo": "gh repo edit",
+          "url": "https://cli.github.com/manual/gh_repo_edit"
+        },
+        {
+          "titulo": "API do Pages",
+          "url": "https://docs.github.com/en/rest/pages/pages#create-a-github-pages-site"
+        }
+      ]
+    }
+  ]
+}

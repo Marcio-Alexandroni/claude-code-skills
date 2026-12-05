@@ -115,7 +115,10 @@ const ghHere = {
 const ghGuide = JSON.parse(readFileSync(here('github.json'), 'utf8'));
 const github = { ...ghGuide, passos: ghGuide.passos.map((p) => ({ ...p, maquina: ghHere[p.id]?.() ?? null })) };
 
-const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, github, machine: box };
+/* ---------- Verificação: one real project, from Plan mode to GitHub Pages (tested on a real repository) ---------- */
+const verificacao = JSON.parse(readFileSync(here('verificacao.json'), 'utf8'));
+
+const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, github, verificacao, machine: box };
 const json = JSON.stringify(tilde(data)).replace(/</g, '\\u003c');
 const html = readFileSync(here('template.html'), 'utf8').replace('__DATA__', () => json);
 const out = process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url));

@@ -327,7 +327,9 @@ const statusText = (page) => page.textContent('#status');
   await page.keyboard.press('ArrowRight');
   ok('arrow keys move between tabs (GitHub → VS Code)', (await selected()) === 'vscode' && (await page.evaluate(() => document.activeElement.id)) === 'tab-vscode');
   await page.keyboard.press('ArrowRight');
-  ok('arrow keys move between tabs (VS Code → Skills)', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'tab-skills');
+  ok('arrow keys move between tabs (VS Code → Verificação)', (await selected()) === 'verificacao' && (await page.evaluate(() => document.activeElement.id)) === 'tab-verificacao');
+  await page.keyboard.press('ArrowRight');
+  ok('arrow keys move between tabs (Verificação → Skills)', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'tab-skills');
   await page.waitForTimeout(500);
   const thumbOk = await page.evaluate(() => {
     const t = document.getElementById('tabs-thumb').getBoundingClientRect();
@@ -391,6 +393,47 @@ const statusText = (page) => page.textContent('#status');
   await page.waitForTimeout(700);
   ok('VS Code guide has its own progress', (await page.textContent('#vs-progress-text')).includes('1 de 7') && (await page.textContent('#progress-text')).includes('de 6'));
   await page.click('#vs-go-skills');
+  ok('the VS Code guide ends by opening the Verificação tab', (await selected()) === 'verificacao' && (await page.evaluate(() => location.hash)) === '#verificacao');
+  await page.waitForTimeout(300);
+  const s1c = await atStart();
+  ok('the Verificação opens at its beginning', s1c.y === 0 && s1c.h1 === 'Do pedido ao site no ar' && s1c.h1Top > 0 && s1c.focus === 'tab-verificacao', JSON.stringify(s1c));
+
+  // ---------- Verificação tab ----------
+  const vf = await page.evaluate(() => {
+    const steps = [...document.querySelectorAll('#vf-steps .step')];
+    return {
+      titles: steps.map((s) => s.querySelector('h3').textContent),
+      marks: steps.map((s) => ({ id: s.dataset.step, onScreen: [...s.querySelectorAll('.win .mark')].map((m) => m.textContent).join(),
+        legend: [...s.querySelectorAll('.marks li .mark')].map((m) => m.textContent).join() })),
+      mode: document.querySelector('#vf-steps [data-step="planejar"] .cc-mode')?.textContent,
+      diffCopy: document.querySelectorAll('#vf-steps [data-step="construir"] .win-copy').length,
+      pages: document.querySelector('#vf-steps [data-step="publicar"] .gh-url')?.textContent,
+      live: document.querySelector('#vf-steps .gh-live')?.textContent ?? '',
+      who: [...document.querySelectorAll('#vf-steps .gh-commit .gh-who')].map((w) => w.textContent),
+      copies: [...document.querySelectorAll('#vf-steps .line-copy')].length,
+      cmds: [...document.querySelectorAll('#vf-steps .cmd-line')].length,
+      chips: [...document.querySelectorAll('#stats-verificacao li')].map((li) => li.textContent),
+      others: !!document.getElementById('vs-steps').checkVisibility(),
+    };
+  });
+  ok('Verificação tab: own header and 5 steps', vf.titles.join('|') === 'Pedir em palavras, no Plan mode|Aprovar e revisar o código|Ver funcionando e ajustar|Commit e push pelo chat|Publicar no GitHub Pages' && !vf.others && vf.chips[0] === '5 passos', JSON.stringify(vf.titles));
+  // Recreated VS Code screens number by place on the screen, not by reading order: compare as sets.
+  for (const m of vf.marks) m.onScreen = m.onScreen.split(',').sort((a, b) => a - b).join();
+  ok('Verificação tab: every step numbers its screens 1..n and the legend matches', vf.marks.every((m) => m.onScreen && m.onScreen === m.legend &&
+    m.onScreen === Array.from({ length: m.onScreen.split(',').length }, (_, i) => i + 1).join()), JSON.stringify(vf.marks));
+  ok('Verificação tab: the request is made in plan mode', vf.mode === '⏸ plan mode on', vf.mode);
+  ok('Verificação tab: no Copiar for the code Claude writes; one Copiar per command', vf.diffCopy === 0 && vf.copies === vf.cmds && vf.cmds === 9, `${vf.diffCopy} ${vf.copies}/${vf.cmds}`);
+  ok('Verificação tab: Settings → Pages screen with the site address', vf.pages === 'github.com/seu-usuario/meu-projeto/settings/pages' && vf.live.includes('https://seu-usuario.github.io/meu-projeto/'), vf.live);
+  ok('Verificação tab: the commit Claude made is signed only by you', vf.who.length === 2 && vf.who.every((w) => !w.includes('claude')), JSON.stringify(vf.who));
+  await page.click('#vf-steps [data-step="planejar"] .done-btn');
+  await page.waitForTimeout(700);
+  ok('Verificação has its own progress', (await page.textContent('#vf-progress-text')).includes('1 de 5') && (await page.textContent('#vs-progress-text')).includes('1 de 7'));
+  for (const id of ['planejar', 'construir', 'publicar']) {
+    await page.$eval(`#vf-steps [data-step="${id}"]`, (e) => e.scrollIntoView());
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: SHOTS + `verificacao-${id}.png` });
+  }
+  await page.click('#vf-go-skills');
   ok('"Ver as 30 skills" opens the Skills tab', (await selected()) === 'skills' && (await page.evaluate(() => location.hash)) === '#skills');
   await page.waitForTimeout(300);
   const s2 = await atStart();
@@ -454,6 +497,10 @@ const statusText = (page) => page.textContent('#status');
   await page.$eval('#gh-steps [data-step="email"]', (e) => e.scrollIntoView());
   await page.waitForTimeout(300);
   await page.screenshot({ path: SHOTS + 'github-dark.png' });
+  await page.goto(PAGE + '#verificacao');
+  await page.$eval('#vf-steps [data-step="publicar"]', (e) => e.scrollIntoView());
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + 'verificacao-dark.png' });
   await ctx.close();
 }
 
@@ -482,6 +529,11 @@ const statusText = (page) => page.textContent('#status');
   const { ctx, page, problems } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   ok('mobile: no horizontal overflow', !overflow);
+  await page.goto(PAGE + '#skills');
+  ok('mobile: the tabs row scrolls to show the chosen tab', await page.evaluate(() => {
+    const t = document.getElementById('tabs').getBoundingClientRect(), b = document.getElementById('tab-skills').getBoundingClientRect();
+    return b.left >= t.left - 1 && b.right <= t.right + 1;
+  }));
   await page.goto(PAGE + '#trilha');
   ok('mobile: progress stays at the top of the trail, no floating card', await page.evaluate(() =>
     document.getElementById('progress-dock').hidden && !!document.querySelector('#trail-head .progress') && document.querySelector('#trail-head .progress').checkVisibility()));
@@ -490,6 +542,11 @@ const statusText = (page) => page.textContent('#status');
   ok('mobile: GitHub tab has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.$eval('#gh-steps [data-step="email"] .win', (e) => e.scrollIntoView());
   await page.screenshot({ path: SHOTS + 'github-mobile.png' });
+  await page.goto(PAGE + '#verificacao');
+  ok('mobile: Verificação tab has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.$eval('#vf-steps [data-step="publicar"] .win', (e) => e.scrollIntoView());
+  await page.screenshot({ path: SHOTS + 'verificacao-mobile.png' });
+  ok('mobile: GitHub settings screens hide their sidebar', await page.$$eval('.gh-side', (n) => n.filter((x) => x.checkVisibility()).length === 0));
   ok('no console errors (mobile)', problems.length === 0, problems.join(' | '));
   await ctx.close();
 }

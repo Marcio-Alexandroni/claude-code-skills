@@ -120,13 +120,44 @@ else {
   if (JSON.stringify(data.machine.github) !== JSON.stringify(box.github)) fail('github: machine snapshot is stale, rebuild');
 }
 
+// ---------- Verificação: same rules as the GitHub guide, plus the screens it draws ----------
+const vf = data.verificacao;
+if (!vf?.passos?.length) fail('verificacao guide missing');
+else {
+  for (const k of ['titulo', 'texto']) if (!vf[k]?.trim()) fail(`verificacao: empty ${k}`);
+  for (const p of vf.passos) {
+    for (const k of ['titulo', 'onde', 'faz']) if (!p[k]?.trim()) fail(`verificacao ${p.id}: empty ${k}`);
+    if (!['ok', 'atencao'].includes(p.sinal?.tipo) || !p.sinal.texto?.trim()) fail(`verificacao ${p.id}: sinal must be ok or atencao, with text`);
+    if (!p.fontes?.length || p.fontes.some((f) => !GH_SOURCES.test(f.url))) fail(`verificacao ${p.id}: sources must be GitHub, git or Claude Code docs`);
+    for (const w of p.janelas) {
+      if (w.tipo === 'github' && !['commits', 'pages'].includes(w.tela)) fail(`verificacao ${p.id}: unknown GitHub screen ${w.tela}`);
+      if (w.tipo === 'vscode' && (p.marcas?.length ?? 0) !== MARKS[w.tela]) fail(`verificacao ${p.id}: screen ${w.tela} draws ${MARKS[w.tela]} markers, marcas has ${p.marcas?.length ?? 0}`);
+      // Claude writes the code in this guide: nothing to copy from the screen.
+      if (w.tipo === 'vscode' && w.tela === 'diff' && !w.semCopiar) fail(`verificacao ${p.id}: the diff offers Copiar for code Claude writes`);
+      if (w.tipo === 'github' && w.commits?.some((c) => c.claude)) fail(`verificacao ${p.id}: a commit shows Claude as co-author after the GitHub guide turned it off`);
+    }
+  }
+}
+
 // ---------- The whole flow: what one guide promises, the next one must not contradict ----------
 {
   const cmdsOf = (g) => g.passos.flatMap((p) => p.janelas.flatMap((w) => (w.linhas ?? []).filter((l) => l.cmd).map((l) => ({ step: p.id, cmd: l.cmd }))));
   const trailCmds = cmdsOf(data.trail), ghCmds = cmdsOf(data.github);
   // Guides run in tab order; the tabs must be in this order on the page.
   const tabOrder = [...html.matchAll(/role="tab" id="tab-(\w+)"/g)].map((m) => m[1]).join();
-  if (tabOrder !== 'trilha,github,vscode,skills') fail(`flow: tabs must be Trilha, GitHub, VS Code, Skills (got ${tabOrder})`);
+  if (tabOrder !== 'trilha,github,vscode,verificacao,skills') fail(`flow: tabs must be Trilha, GitHub, VS Code, Verificação, Skills (got ${tabOrder})`);
+  // Verificação: Plan mode first; public before Pages (GitHub Free publishes public repositories only),
+  // the file list checked before going public, and the commit asked for on main (tested: otherwise Claude proposes a branch).
+  const vfCmds = cmdsOf(data.verificacao).map((c) => c.cmd);
+  const vfAt = (re) => vfCmds.findIndex((c) => re.test(c));
+  if (vfAt(/^claude --permission-mode plan$/) !== vfAt(/^claude\b/)) fail('flow: the Verificação does not start in Plan mode');
+  const lsFiles = vfAt(/^git ls-files$/), pub = vfAt(/^gh repo edit --visibility public --accept-visibility-change-consequences$/), pages = vfAt(/^gh api -X POST "repos\/\{owner\}\/\{repo\}\/pages"/);
+  if (lsFiles < 0 || pub < 0 || pages < 0 || !(lsFiles < pub && pub < pages)) fail('flow: publish must check git ls-files, then go public, then turn on Pages');
+  const publish = data.verificacao.passos.find((p) => p.janelas.some((w) => w.tela === 'pages'));
+  if (publish?.sinal.tipo !== 'atencao' || !/público/.test(publish.sinal.texto)) fail('flow: the publish step must warn that public means anyone reads it');
+  const asks = data.verificacao.passos.flatMap((p) => p.janelas.flatMap((w) => (w.chat ?? []).filter((m) => m.de === 'voce' && /commit/.test(m.texto))));
+  if (!asks.length || asks.some((m) => !/\bna main\b/.test(m.texto))) fail('flow: the commit request must say “na main”: Pages publishes main');
+  if (/\bmaster\b/.test(JSON.stringify(data.verificacao))) fail('flow: the Verificação mentions master');
   // No commit before the GitHub guide sets the author and turns off the co-author.
   if (trailCmds.some((c) => /^git commit\b/.test(c.cmd))) fail('flow: the trail commits before the GitHub guide signs the commits');
   const firstCommit = ghCmds.findIndex((c) => /^git commit\b/.test(c.cmd));
@@ -164,4 +195,4 @@ if (/(?:src|href)\s*=\s*["']?https?:/i.test(html) || /@import|url\(\s*["']?http/
 
 const auto = data.skills.filter((s) => !s.manual).length;
 if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
-console.log(`OK · ${data.skills.length} skills · ${auto} automáticas · ${data.skills.length - auto} manuais · trilha com ${data.trail.passos.length} passos · VS Code com ${data.vscode.passos.length} · GitHub com ${data.github.passos.length} · sem recursos externos`);
+console.log(`OK · ${data.skills.length} skills · ${auto} automáticas · ${data.skills.length - auto} manuais · trilha com ${data.trail.passos.length} passos · VS Code com ${data.vscode.passos.length} · GitHub com ${data.github.passos.length} · Verificação com ${data.verificacao.passos.length} · sem recursos externos`);
