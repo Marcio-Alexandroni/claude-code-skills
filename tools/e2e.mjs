@@ -289,7 +289,9 @@ const statusText = (page) => page.textContent('#status');
   await page.keyboard.press('ArrowRight');
   ok('arrow keys move between tabs (Trilha → VS Code)', (await selected()) === 'vscode' && (await page.evaluate(() => document.activeElement.id)) === 'tab-vscode');
   await page.keyboard.press('ArrowRight');
-  ok('arrow keys move between tabs (VS Code → Skills)', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'tab-skills');
+  ok('arrow keys move between tabs (VS Code → GitHub)', (await selected()) === 'github' && (await page.evaluate(() => document.activeElement.id)) === 'tab-github');
+  await page.keyboard.press('ArrowRight');
+  ok('arrow keys move between tabs (GitHub → Skills)', (await selected()) === 'skills' && (await page.evaluate(() => document.activeElement.id)) === 'tab-skills');
   await page.waitForTimeout(500);
   const thumbOk = await page.evaluate(() => {
     const t = document.getElementById('tabs-thumb').getBoundingClientRect();
@@ -348,6 +350,45 @@ const statusText = (page) => page.textContent('#status');
   await page.waitForTimeout(700);
   ok('VS Code guide has its own progress', (await page.textContent('#vs-progress-text')).includes('1 de 7') && (await page.textContent('#progress-text')).includes('de 6'));
   await page.click('#vs-go-skills');
+  ok('the VS Code guide ends by opening the GitHub tab', (await selected()) === 'github' && (await page.evaluate(() => location.hash)) === '#github');
+  await page.waitForTimeout(300);
+  const s3 = await atStart();
+  ok('the GitHub guide opens at its beginning', s3.y === 0 && s3.h1 === 'Seu repositório no GitHub' && s3.h1Top > 0 && s3.focus === 'tab-github', JSON.stringify(s3));
+
+  // ---------- GitHub tab ----------
+  await page.waitForTimeout(400);
+  const gh = await page.evaluate(() => {
+    const steps = [...document.querySelectorAll('#gh-steps .step')];
+    return {
+      titles: steps.map((s) => s.querySelector('h3').textContent),
+      marks: steps.map((s) => ({ id: s.dataset.step, onScreen: [...s.querySelectorAll('.win .mark')].map((m) => m.textContent).join(),
+        legend: [...s.querySelectorAll('.marks li .mark')].map((m) => m.textContent).join() })),
+      screens: [...document.querySelectorAll('#gh-steps .gh-url')].map((u) => u.textContent),
+      coauthor: [...document.querySelectorAll('#gh-steps .gh-commit .gh-who')].map((w) => w.textContent),
+      machines: document.querySelectorAll('#gh-steps .machine').length,
+      chips: [...document.querySelectorAll('#stats-github li')].map((li) => li.textContent),
+      others: !!document.getElementById('vs-steps').checkVisibility(),
+    };
+  });
+  ok('GitHub tab: own header and 7 steps', gh.titles.length === 7 && !gh.others, JSON.stringify(gh.titles));
+  ok('GitHub tab: every step numbers its screens 1..n and the legend matches', gh.marks.every((m) => !m.onScreen || (m.onScreen === m.legend &&
+    m.onScreen === Array.from({ length: m.onScreen.split(',').length }, (_, i) => i + 1).join())), JSON.stringify(gh.marks));
+  ok('GitHub tab: Emails and Commits screens', gh.screens.join() === 'github.com/settings/emails,github.com/seu-usuario/meu-projeto/commits', JSON.stringify(gh.screens));
+  ok('GitHub tab: commits before (with claude) and after (only you)', gh.coauthor.length === 2 && gh.coauthor[0].includes('and claude') && !gh.coauthor[1].includes('claude'), JSON.stringify(gh.coauthor));
+  ok('GitHub tab: "Nesta máquina" lines and chips', gh.machines >= 3 && gh.chips[0] === '7 passos', JSON.stringify(gh.chips));
+  await page.click('#gh-steps [data-step="autoria"] .win-copy');
+  const attrJson = await page.evaluate(() => navigator.clipboard.readText());
+  ok('attribution Copiar copies valid JSON with empty commit and pr', (() => { try { const a = JSON.parse(attrJson).attribution; return a.commit === '' && a.pr === ''; } catch { return false; } })());
+  await page.click('#gh-steps [data-step="conectar"] .done-btn');
+  await page.waitForTimeout(700);
+  ok('GitHub guide has its own progress', (await page.textContent('#gh-progress-text')).includes('1 de 7') && (await page.textContent('#vs-progress-text')).includes('1 de 7'));
+  await page.screenshot({ path: SHOTS + 'github.png' });
+  for (const id of ['email', 'autoria', 'recusado']) {
+    await page.$eval(`#gh-steps [data-step="${id}"]`, (e) => e.scrollIntoView());
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: SHOTS + `github-${id}.png` });
+  }
+  await page.click('#gh-go-skills');
   ok('"Ver as 30 skills" opens the Skills tab', (await selected()) === 'skills' && (await page.evaluate(() => location.hash)) === '#skills');
   await page.waitForTimeout(300);
   const s2 = await atStart();
@@ -371,6 +412,10 @@ const statusText = (page) => page.textContent('#status');
   await page.$eval('[data-step="seguranca"]', (e) => e.scrollIntoView());
   await page.waitForTimeout(300);
   await page.screenshot({ path: SHOTS + 'trail-dark.png' });
+  await page.goto(PAGE + '#github');
+  await page.$eval('#gh-steps [data-step="email"]', (e) => e.scrollIntoView());
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + 'github-dark.png' });
   await ctx.close();
 }
 
@@ -403,6 +448,10 @@ const statusText = (page) => page.textContent('#status');
   ok('mobile: progress stays at the top of the trail, no floating card', await page.evaluate(() =>
     document.getElementById('progress-dock').hidden && !!document.querySelector('#trail-head .progress') && document.querySelector('#trail-head .progress').checkVisibility()));
   await page.screenshot({ path: SHOTS + 'mobile.png' });
+  await page.goto(PAGE + '#github');
+  ok('mobile: GitHub tab has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.$eval('#gh-steps [data-step="email"] .win', (e) => e.scrollIntoView());
+  await page.screenshot({ path: SHOTS + 'github-mobile.png' });
   ok('no console errors (mobile)', problems.length === 0, problems.join(' | '));
   await ctx.close();
 }

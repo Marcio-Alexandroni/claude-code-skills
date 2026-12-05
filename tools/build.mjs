@@ -91,7 +91,28 @@ const expandScreen = (w) => (w.gen === 'pluginRepos'
   : [w]);
 const vscode = { ...vs, passos: vs.passos.map((p) => ({ ...p, janelas: p.janelas.flatMap(expandScreen) })) };
 
-const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, machine: box };
+/* ---------- GitHub guide: texts from github.json, "Nesta máquina" from config files ---------- */
+const gh = box.github;
+const ghHere = {
+  conectar: () => gh.ghConnected
+    ? { ok: true, texto: 'o GitHub CLI já está conectado ao github.com.' }
+    : { ok: false, texto: 'o GitHub CLI ainda não está conectado: rode os comandos acima.' },
+  identidade: () => gh.gitEmailPrivate === true
+    ? { ok: true, texto: 'o e-mail global do git já é o endereço privado do GitHub.' }
+    : gh.gitEmailPrivate === false
+      ? { ok: false, texto: 'o e-mail global do git ainda é um endereço pessoal: os próximos commits vão mostrá-lo. Rode o segundo comando acima.' }
+      : { ok: false, texto: 'o git ainda não tem e-mail global.' },
+  autoria: () => gh.claudeCoAuthor
+    ? { ok: false, texto: 'o ~/.claude/settings.json ainda não tem attribution: o Claude aparece como coautor dos commits.' }
+    : { ok: true, texto: 'attribution já está no ~/.claude/settings.json: os commits saem só com o seu nome.' },
+  repositorio: () => gh.repo
+    ? { ok: true, texto: `esta pasta já está ligada a github.com/${gh.repo}.` }
+    : null,
+};
+const ghGuide = JSON.parse(readFileSync(here('github.json'), 'utf8'));
+const github = { ...ghGuide, passos: ghGuide.passos.map((p) => ({ ...p, maquina: ghHere[p.id]?.() ?? null })) };
+
+const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, github, machine: box };
 const json = JSON.stringify(tilde(data)).replace(/</g, '\\u003c');
 const html = readFileSync(here('template.html'), 'utf8').replace('__DATA__', () => json);
 const out = process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url));

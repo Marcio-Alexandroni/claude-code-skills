@@ -2,16 +2,22 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { extract, parseFrontmatter, machine, tilde, untilde } from './lib.mjs';
+import { join } from 'node:path';
+import { extract, parseFrontmatter, machine, tilde, untilde, gitConfigSection } from './lib.mjs';
 
 const html = readFileSync(process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
 const m = html.match(/<script type="application\/json" id="skills-data">([\s\S]*?)<\/script>/);
 if (!m) throw new Error('data block not found');
 const data = JSON.parse(m[1]);
 const truth = tilde(extract());
-if (html.includes(homedir())) fail('page shows the home folder path: the repository is public');
 const errors = [];
 const fail = (msg) => errors.push(msg);
+// The repository is public: no home folder path and no personal e-mail on the page.
+if (html.includes(homedir())) fail('page shows the home folder path: the repository is public');
+const myEmail = gitConfigSection(join(homedir(), '.gitconfig'), 'user').email;
+if (myEmail && html.includes(myEmail)) fail('page shows the git e-mail of this machine: the repository is public');
+const PUBLIC_MAIL = /@(users\.noreply\.github\.com|anthropic\.com|example\.com|exemplo\.com)$/;
+for (const [addr] of html.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) if (!PUBLIC_MAIL.test(addr)) fail(`page shows an e-mail address: ${addr}`);
 
 if (data.skills.length !== truth.length) fail(`count ${data.skills.length} != ${truth.length}`);
 for (const t of truth) {
@@ -90,8 +96,31 @@ else {
   for (const m of JSON.stringify(vs).matchAll(/\/[\w-]+:[\w-]+/g)) if (!skillCmds.has(m[0])) fail(`vscode: unknown skill command ${m[0]}`);
 }
 
+// ---------- GitHub guide: sources from GitHub, git or Claude Code docs; placeholders only ----------
+const gh = data.github;
+const GH_SOURCES = /^https:\/\/(code\.claude\.com\/docs\/|docs\.github\.com\/|cli\.github\.com\/|git-scm\.com\/docs\/)/;
+if (!gh?.passos?.length) fail('github guide missing');
+else {
+  for (const k of ['titulo', 'texto']) if (!gh[k]?.trim()) fail(`github: empty ${k}`);
+  for (const p of gh.passos) {
+    for (const k of ['titulo', 'onde', 'faz']) if (!p[k]?.trim()) fail(`github ${p.id}: empty ${k}`);
+    if (!['ok', 'atencao'].includes(p.sinal?.tipo) || !p.sinal.texto?.trim()) fail(`github ${p.id}: sinal must be ok or atencao, with text`);
+    if (!p.fontes?.length || p.fontes.some((f) => !GH_SOURCES.test(f.url))) fail(`github ${p.id}: sources must be GitHub, git or Claude Code docs`);
+    for (const w of p.janelas) {
+      if (w.tipo === 'github' && !['emails', 'commits'].includes(w.tela)) fail(`github ${p.id}: unknown GitHub screen ${w.tela}`);
+      if (w.tipo === 'editor') try { JSON.parse(w.codigo); } catch { fail(`github ${p.id}: ${w.titulo} is not valid JSON`); }
+    }
+  }
+  // The attribution shown must turn off the trailer and the PR text in every version (docs: settings-reference#attribution).
+  const attr = gh.passos.flatMap((p) => p.janelas).find((w) => w.tipo === 'editor' && w.titulo === '~/.claude/settings.json');
+  const a = attr && JSON.parse(attr.codigo).attribution;
+  if (!(a?.commit === '' && a?.pr === '')) fail('github: attribution must set commit and pr to empty strings');
+  // Machine lines must match this machine.
+  if (JSON.stringify(data.machine.github) !== JSON.stringify(box.github)) fail('github: machine snapshot is stale, rebuild');
+}
+
 if (/(?:src|href)\s*=\s*["']?https?:/i.test(html) || /@import|url\(\s*["']?http/i.test(html)) fail('external resource reference found');
 
 const auto = data.skills.filter((s) => !s.manual).length;
 if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
-console.log(`OK · ${data.skills.length} skills · ${auto} automáticas · ${data.skills.length - auto} manuais · trilha com ${data.trail.passos.length} passos · VS Code com ${data.vscode.passos.length} · sem recursos externos`);
+console.log(`OK · ${data.skills.length} skills · ${auto} automáticas · ${data.skills.length - auto} manuais · trilha com ${data.trail.passos.length} passos · VS Code com ${data.vscode.passos.length} · GitHub com ${data.github.passos.length} · sem recursos externos`);

@@ -337,6 +337,7 @@
   }
   .machine svg { width: 1.125rem; height: 1.125rem; margin-top: 0.05rem; }
   .machine strong { color: var(--text); font-weight: 600; }
+  .machine code { white-space: nowrap; font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
   .machine.ok svg { color: var(--auto-fg); }
   .machine.todo svg { color: #c27800; }
   [data-theme="dark"] .machine.todo svg { color: #ffd60a; }
@@ -528,6 +529,32 @@
   .gh-about p { margin: 0 0 0.6rem; color: #e6edf3; }
   .gh-about .lic { color: #9198a1; font-size: 0.75rem; }
   @container (max-width: 34rem) { .gh-grid { grid-template-columns: 1fr; } }
+  /* GitHub guide: Settings → Emails, and commits before / after attribution */
+  .gh-body .mark { margin-left: 0.5rem; vertical-align: 0.05rem; }
+  .gh-set { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.25rem; }
+  @container (max-width: 30rem) { .gh-set { grid-template-columns: 1fr; } .gh-side { display: none; } }
+  .gh-side { display: grid; gap: 0.1rem; align-content: start; font-size: 0.8125rem; }
+  .gh-side > span { padding: 0.25rem 0.55rem; border-radius: 0.4rem; color: #e6edf3; }
+  .gh-side > span.on { background: #1f242c; box-shadow: inset 2px 0 0 #f78166; font-weight: 600; }
+  .gh-side h6 { margin: 0.6rem 0 0.15rem; padding: 0.5rem 0.55rem 0; border-top: 1px solid #30363d; font-size: 0.75rem; color: #9198a1; font-weight: 600; }
+  .gh-me { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .gh-set-main h4 { margin: 0 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid #30363d; font-size: 1.125rem; font-weight: 600; }
+  .gh-mail { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; padding: 0.5rem 0.7rem; border: 1px solid #30363d; border-radius: 0.4rem; }
+  .gh-pill { padding: 0 0.45rem; border: 1px solid #3d444d; border-radius: 999px; font-size: 0.6875rem; color: #9198a1; }
+  .gh-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+  .gh-box { display: grid; place-items: center; flex: none; width: 0.95rem; height: 0.95rem; border-radius: 0.2rem; background: #1f6feb; color: #fff; font-size: 0.625rem; font-weight: 700; }
+  .gh-addr { margin: 0.35rem 0 0 1.45rem; color: #9198a1; font-size: 0.75rem; }
+  .gh-addr code { padding: 0.1rem 0.35rem; border-radius: 0.3rem; background: rgba(56, 139, 253, 0.15); color: #79c0ff; font: 0.75rem/1.4 var(--mono); word-break: break-all; }
+  .gh-av { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #0d1117; }
+  .gh-av.me { background: linear-gradient(135deg, #7ee0c8, #3fb950); }
+  .gh-av.claude { background: #d97757; color: #fff; }
+  .gh-av.claude svg { width: 0.7rem; height: 0.7rem; }
+  .gh-avs { display: inline-flex; margin-right: 0.4rem; vertical-align: -0.3rem; }
+  .gh-avs .gh-av + .gh-av { margin-left: -0.4rem; }
+  .gh-commits > .gh-commit { display: grid; gap: 0.25rem; padding: 0.6rem 0.75rem; }
+  .gh-commit b { font-weight: 600; }
+  .gh-who { color: #9198a1; font-size: 0.75rem; }
+  .gh-who strong { color: #e6edf3; font-weight: 600; }
 
   /* ---------- Code windows: always dark, like the macOS Terminal / CodeSnap ---------- */
   .win {
@@ -574,7 +601,8 @@
   .t-claude { color: #ff9f0a; user-select: none; }
   .win pre .mark { margin-left: 0.7rem; vertical-align: 0.05rem; user-select: none; }
   .win pre > span.cmd-line { display: flex; align-items: center; gap: 1rem; }
-  .cmd-text { white-space: pre; }
+  /* A command too long for the window wraps, so its Copiar stays in view; Copiar still copies one line. */
+  .cmd-text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .line-copy {
     margin-left: auto; flex: none;
     display: inline-flex; align-items: center; gap: 0.3rem;
@@ -803,6 +831,10 @@
         <h1 id="vs-hero-title"></h1>
         <p id="vs-hero-text"></p>
       </div>
+      <div class="hero-variant" data-for="github">
+        <h1 id="gh-hero-title"></h1>
+        <p id="gh-hero-text"></p>
+      </div>
       <div class="hero-variant" data-for="skills">
         <h1>Skills instaladas</h1>
         <p>As skills pessoais e os plugins do Claude Code nesta máquina. Nome, descrição e forma de uso vêm do frontmatter de cada SKILL.md.</p>
@@ -817,6 +849,9 @@
       <div class="hero-variant" data-for="vscode">
         <ul class="stats" id="stats-vscode"></ul>
       </div>
+      <div class="hero-variant" data-for="github">
+        <ul class="stats" id="stats-github"></ul>
+      </div>
       <div class="hero-variant" data-for="skills">
         <ul class="stats" id="stats"></ul>
       </div>
@@ -826,6 +861,7 @@
         <span class="seg-thumb" id="tabs-thumb" aria-hidden="true"></span>
         <button type="button" role="tab" id="tab-trilha" data-tab="trilha" aria-controls="panel-trilha" aria-selected="true">Trilha de instalação</button>
         <button type="button" role="tab" id="tab-vscode" data-tab="vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
+        <button type="button" role="tab" id="tab-github" data-tab="github" aria-controls="panel-github" aria-selected="false" tabindex="-1">GitHub</button>
         <button type="button" role="tab" id="tab-skills" data-tab="skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Skills <span class="tab-count" id="tab-count"></span></button>
       </div>
       <button type="button" class="theme-btn" id="theme">
@@ -878,7 +914,25 @@
     </div>
   </section>
 
-  <!-- ============ Tab 3: installed skills ============ -->
+  <!-- ============ Tab 3: the user's repository on GitHub (visual guide) ============ -->
+  <section class="trail wrap" id="panel-github" role="tabpanel" aria-labelledby="tab-github" tabindex="-1" hidden>
+    <div class="trail-head" id="gh-trail-head">
+      <div class="progress" data-guide="github" data-home="gh-trail-head">
+        <div class="progress-top">
+          <span id="gh-progress-text"></span>
+          <button type="button" class="link-btn" id="gh-progress-reset">Recomeçar</button>
+        </div>
+        <div class="progress-track" id="gh-progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="gh-progress-text"><span class="progress-fill" id="gh-progress-fill"></span></div>
+      </div>
+    </div>
+    <ol class="steps" id="gh-steps"></ol>
+    <div class="trail-end" id="gh-trail-end">
+      <p id="gh-trail-end-text"></p>
+      <button type="button" class="go-skills" id="gh-go-skills"></button>
+    </div>
+  </section>
+
+  <!-- ============ Tab 4: installed skills ============ -->
   <div id="panel-skills" role="tabpanel" aria-labelledby="tab-skills" hidden>
   <div class="toolbar" id="toolbar">
     <div class="wrap">
@@ -1523,6 +1577,46 @@
       { center: el('span', { class: 'gh-url', text: `github.com/${p.source}` }) });
   }
 
+  /* GitHub pages for the GitHub guide. Labels are GitHub's own (English, as on the site);
+     the account is a placeholder, never this machine's. Notes become numbered markers. */
+  const ghAvatar = (who) => el('span', { class: 'gh-av ' + who, 'aria-hidden': 'true' }, who === 'claude' ? svg(VI.spark) : null);
+  const ghCheck = (label, note) => el('div', { class: 'gh-check' }, el('span', { class: 'gh-box', 'aria-hidden': 'true', text: '✓' }), el('b', { text: label }), note);
+  const GH_SCREENS = {
+    emails(w, ctx) {
+      const n = (k) => ctx.m(w.notas?.[k]);
+      const nav = (label, on) => el('span', on ? { class: 'on', text: label } : { text: label });
+      return windowFrame('github', 'github.com/settings/emails',
+        el('div', { class: 'gh-body' },
+          el('div', { class: 'gh-set' },
+            el('nav', { class: 'gh-side' },
+              el('div', { class: 'gh-me' }, ghAvatar('me'), el('b', { text: 'seu-usuario' })),
+              nav('Public profile'), nav('Account'), nav('Appearance'),
+              el('h6', { text: 'Access' }), nav('Billing and licensing'), nav('Emails', true), nav('Password and authentication')),
+            el('div', { class: 'gh-set-main' },
+              el('h4', { text: 'Emails' }),
+              el('div', { class: 'gh-mail' }, el('span', { text: 'voce@exemplo.com' }), el('span', { class: 'gh-pill', text: 'Primary' })),
+              ghCheck('Keep my email addresses private', n('privado')),
+              el('p', { class: 'gh-addr' }, el('code', { text: w.endereco }), n('endereco')),
+              ghCheck('Block command line pushes that expose my email', n('bloquear'))))),
+        { center: el('span', { class: 'gh-url', text: 'github.com/settings/emails' }) });
+    },
+    commits(w, ctx) {
+      return windowFrame('github', 'github.com/seu-usuario/meu-projeto/commits',
+        el('div', { class: 'gh-body' },
+          el('div', { class: 'gh-repo' }, svg(VI.repo), el('span', {}, 'seu-usuario / ', el('strong', { text: 'meu-projeto' }))),
+          el('div', { class: 'gh-nav' }, el('span', { text: 'Commits' })),
+          el('div', { class: 'gh-files gh-commits' },
+            el('div', {}, 'Commits on main'),
+            ...w.commits.map((c) => el('div', { class: 'gh-commit' },
+              el('b', { text: c.mensagem }),
+              el('span', { class: 'gh-who' },
+                el('span', { class: 'gh-avs' }, ghAvatar('me'), c.claude ? ghAvatar('claude') : null),
+                el('strong', { text: 'seu-usuario' }), ...(c.claude ? [' and ', el('strong', { text: 'claude' })] : []), ' committed',
+                ctx.m(c.nota)))))),
+        { center: el('span', { class: 'gh-url', text: 'github.com/seu-usuario/meu-projeto/commits' }) });
+    },
+  };
+
   // Notes on lines become numbered markers; the step lists them in the same order, so
   // the number on the screen and the one in the legend can never disagree.
   function markCounter() {
@@ -1568,7 +1662,7 @@
 
   function buildWindow(w, ctx = markCounter()) {
     if (w.tipo === 'vscode') return buildVSCode(w);
-    if (w.tipo === 'github') return buildGitHub(w);
+    if (w.tipo === 'github') return w.tela ? GH_SCREENS[w.tela](w, ctx) : buildGitHub(w);
     if (w.tipo === 'sessao') return buildSession(w, ctx);
     const pre = el('pre', { tabIndex: 0 });
     let copyText;
@@ -1614,11 +1708,11 @@
   // Inline `code` and ⌘-style keys inside the step texts.
   function richText(text) {
     const parts = [];
-    for (const piece of text.split(/(⌘⇧[A-Z]|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude [a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
+    for (const piece of text.split(/(⌘⇧[A-Z]|~\/\.claude\/settings\.json|git (?:config|clone|pull|push|status|fetch|diff|reset|commit|add|remote)(?: --[a-z]+)?|gh (?:auth|repo) [a-z]+|--private|attribution|Co-Authored-By|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude [a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
       if (!piece) continue;
       if (/^@/.test(piece)) parts.push(el('code', { text: piece }));
       else if (/^⌘⇧/.test(piece)) parts.push(el('kbd', { class: 'key', text: piece }));
-      else if (/^(\/[a-z]|claude |\.claude|\.env)/.test(piece)) parts.push(el('code', { text: piece }));
+      else if (/^(\/[a-z]|claude |\.claude|\.env|~\/|git |gh |--private|attribution|Co-Authored-By)/.test(piece)) parts.push(el('code', { text: piece }));
       else parts.push(piece);
     }
     return parts;
@@ -1663,6 +1757,8 @@
             p.maquina ? el('p', { class: 'lvl-ini machine ' + (p.maquina.ok ? 'ok' : 'todo') },
               svg(ICON_MAC), el('span', {}, el('strong', { text: 'Nesta máquina: ' }), p.maquina.texto)) : null,
           ] : []),
+          !p.porque && p.maquina ? el('p', { class: 'machine ' + (p.maquina.ok ? 'ok' : 'todo') },
+            svg(ICON_MAC), el('span', {}, el('strong', { text: 'Nesta máquina: ' }), ...richText(p.maquina.texto))) : null,
           el('div', { class: 'step-actions' }, doneBtn, sources),
         ),
         (() => {
@@ -1750,10 +1846,29 @@
   });
   mountGuide(VSC, {
     prefix: 'vs-', storageKey: 'vscode-concluidos', doneTitle: 'Guia concluído',
+    endPending: ' o seu repositório no GitHub: conectar, assinar os commits só com o seu nome e enviar.',
+    endDone: ' Siga para o guia do GitHub.',
+    next: { tab: 'github', label: 'Ir para o GitHub →' },
+  });
+  const GH = DATA.github;
+  mountGuide(GH, {
+    prefix: 'gh-', storageKey: 'github-concluidos', doneTitle: 'Guia concluído',
     endPending: ` as ${total} skills instaladas, com o que cada uma faz e como chamar.`,
     endDone: ' Agora explore as skills e escolha a próxima.',
     next: { tab: 'skills', label: `Ver as ${total} skills →` },
   });
+  document.getElementById('gh-hero-title').textContent = GH.titulo;
+  document.getElementById('gh-hero-text').textContent = GH.texto;
+  {
+    const g = DATA.machine.github;
+    const ready = GH.passos.filter((p) => p.maquina?.ok).length;
+    const checked = GH.passos.filter((p) => p.maquina).length;
+    document.getElementById('stats-github').append(
+      el('li', {}, el('strong', { text: String(GH.passos.length) }), ' passos'),
+      el('li', {}, 'nesta máquina ', el('strong', { text: `${ready} de ${checked}` }), ' prontos'),
+      el('li', {}, 'commits ', el('strong', { text: g.claudeCoAuthor ? 'com o Claude' : 'só seus' })),
+    );
+  }
   document.getElementById('vs-hero-title').textContent = VSC.titulo;
   document.getElementById('vs-hero-text').textContent = VSC.texto;
   {
@@ -1767,7 +1882,7 @@
   }
   document.getElementById('tab-count').textContent = String(total);
 
-  /* ---------- Tabs: Trilha | Skills (remembered, and in the address) ---------- */
+  /* ---------- Tabs: Trilha | VS Code | GitHub | Skills (remembered, and in the address) ---------- */
   const tabs = document.getElementById('tabs');
   const tabButtons = [...tabs.querySelectorAll('[role="tab"]')];
   const moveTabsThumb = makeThumb(document.getElementById('tabs-thumb'));

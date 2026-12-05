@@ -145,6 +145,22 @@ export function machine(projectDir) {
   const claudeMd = join(projectDir, 'CLAUDE.md');
   const agentSkillsSection = existsSync(claudeMd) && /^## Agent skills$/m.test(readFileSync(claudeMd, 'utf8'));
 
+  // GitHub guide. Only yes/no answers leave this function: never the e-mail itself.
+  const gitUser = gitConfigSection(join(HOME, '.gitconfig'), 'user');
+  const remote = gitConfigSection(join(projectDir, '.git/config'), 'remote "origin"').url ?? '';
+  const ghHosts = join(HOME, '.config/gh/hosts.yml');
+  const attribution = settings.attribution;
+  const github = {
+    ghConnected: existsSync(ghHosts) && /^github\.com:/m.test(readFileSync(ghHosts, 'utf8')),
+    gitName: Boolean(gitUser.name),
+    // null: no global e-mail; true: GitHub's private address; false: a personal address
+    gitEmailPrivate: gitUser.email ? gitUser.email.endsWith('@users.noreply.github.com') : null,
+    claudeCoAuthor: !(attribution === false
+      || (attribution?.commit === '' && attribution?.pr === '')
+      || (attribution === undefined && settings.includeCoAuthoredBy === false)),
+    repo: remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? null,
+  };
+
   return {
     claude,
     vscodeExtension,
@@ -155,5 +171,21 @@ export function machine(projectDir) {
     denyRules,
     personalSkills,
     agentSkillsSection,
+    github,
   };
+}
+
+// Keys of one [section] of a git config file (~/.gitconfig, .git/config). Read, never run.
+export function gitConfigSection(file, section) {
+  const out = {};
+  if (!existsSync(file)) return out;
+  let inside = false;
+  for (const raw of readFileSync(file, 'utf8').split('\n')) {
+    const line = raw.trim();
+    const head = line.match(/^\[(.+)\]$/);
+    if (head) { inside = head[1].trim() === section; continue; }
+    const kv = inside && line.match(/^([\w-]+)\s*=\s*(.*)$/);
+    if (kv) out[kv[1].toLowerCase()] = kv[2].replace(/^"(.*)"$/, '$1');
+  }
+  return out;
 }

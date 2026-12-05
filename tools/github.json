@@ -1,0 +1,208 @@
+{
+  "titulo": "Seu repositório no GitHub",
+  "texto": "Conecte esta máquina ao GitHub, assine os commits com o seu e-mail privado, deixe só você como autor e mantenha a pasta e o GitHub em dia.",
+  "passos": [
+    {
+      "id": "conectar",
+      "titulo": "Conectar ao GitHub",
+      "onde": "Terminal",
+      "faz": "Instala o GitHub CLI e faz o login pelo navegador. Responda GitHub.com, HTTPS, Yes para usar a conta também no git, e Login with a web browser.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "gh auth status mostra Logged in to github.com. O brew vem do Homebrew; sem ele, baixe o instalador em cli.github.com."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            { "cmd": "brew install gh", "nota": "instala o GitHub CLI, o comando gh" },
+            { "cmd": "gh auth login", "nota": "faz o login: o código aparece aqui e a autorização abre no navegador" },
+            { "cmd": "gh auth status", "nota": "confere a conexão" },
+            { "out": "✓ Logged in to github.com account seu-usuario (keyring)", "nota": "a senha fica nas Chaves do macOS, não num arquivo" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "GitHub CLI", "url": "https://cli.github.com/" },
+        { "titulo": "gh auth login", "url": "https://cli.github.com/manual/gh_auth_login" }
+      ]
+    },
+    {
+      "id": "email",
+      "titulo": "Pegar o seu e-mail privado",
+      "onde": "GitHub",
+      "faz": "Em Settings → Emails, marque Keep my email addresses private. O GitHub mostra um endereço que termina em @users.noreply.github.com: é ele que vai nos seus commits.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "marque também Block command line pushes that expose my email. Assim o GitHub recusa um push com o seu e-mail pessoal, em vez de publicá-lo."
+      },
+      "janelas": [
+        {
+          "tipo": "github",
+          "tela": "emails",
+          "endereco": "123+seu-usuario@users.noreply.github.com",
+          "notas": {
+            "privado": "Keep my email addresses private",
+            "endereco": "o seu endereço privado: copie para o passo 3",
+            "bloquear": "Block command line pushes that expose my email"
+          }
+        }
+      ],
+      "fontes": [
+        { "titulo": "E-mail dos commits", "url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address" },
+        { "titulo": "Bloquear pushes", "url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/blocking-command-line-pushes-that-expose-your-personal-email-address" }
+      ]
+    },
+    {
+      "id": "identidade",
+      "titulo": "Assinar os commits",
+      "onde": "Terminal",
+      "faz": "Grava o seu nome e o endereço privado do passo 2 como autor de todos os commits desta máquina.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "vale para os próximos commits. Os que já estão no GitHub continuam com o e-mail antigo."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — zsh",
+          "linhas": [
+            { "cmd": "git config --global user.name \"Seu Nome\"", "nota": "o nome que aparece nos commits" },
+            { "cmd": "git config --global user.email \"123+seu-usuario@users.noreply.github.com\"", "nota": "troque pelo endereço do passo 2" },
+            { "cmd": "git config user.email", "nota": "confere o e-mail que o git vai usar nesta pasta" },
+            { "out": "123+seu-usuario@users.noreply.github.com", "nota": "o endereço privado: o pessoal não aparece" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "Nome no git", "url": "https://docs.github.com/en/get-started/getting-started-with-git/setting-your-username-in-git" },
+        { "titulo": "E-mail dos commits", "url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address" }
+      ]
+    },
+    {
+      "id": "autoria",
+      "titulo": "Só você como autor",
+      "onde": "Claude Code",
+      "faz": "O Claude Code assina como coautor os commits que faz, e o GitHub mostra “você and claude”. Em ~/.claude/settings.json, attribution com textos vazios tira essa assinatura em todos os projetos.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "se o arquivo já existir, acrescente só a chave attribution e mantenha o resto. Vale a partir da próxima sessão."
+      },
+      "janelas": [
+        {
+          "tipo": "editor",
+          "titulo": "~/.claude/settings.json",
+          "codigo": "{\n  \"attribution\": {\n    \"commit\": \"\",\n    \"pr\": \"\",\n    \"sessionUrl\": false\n  }\n}",
+          "notas": {
+            "3": "sem a linha Co-Authored-By: Claude no commit",
+            "4": "sem o “Generated with Claude Code” no pull request",
+            "5": "sem o link da sessão"
+          }
+        },
+        {
+          "tipo": "github",
+          "tela": "commits",
+          "commits": [
+            { "mensagem": "Cria o README do projeto", "claude": true, "nota": "antes: o Claude aparece como coautor" },
+            { "mensagem": "Explica como rodar o projeto", "claude": false, "nota": "depois: só você" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "attribution", "url": "https://code.claude.com/docs/en/settings-reference#attribution" },
+        { "titulo": "Arquivos de configuração", "url": "https://code.claude.com/docs/en/settings" }
+      ]
+    },
+    {
+      "id": "repositorio",
+      "titulo": "Ligar a pasta ao GitHub",
+      "onde": "Terminal",
+      "faz": "Se o repositório já existe no GitHub, clone. Se só a pasta existe, crie o repositório a partir dela e envie tudo de uma vez.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "--private cria o repositório fechado. Antes de torná-lo público, confira se não há senhas, chaves ou caminhos pessoais nos arquivos."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — o repositório já existe",
+          "linhas": [
+            { "cmd": "gh repo clone seu-usuario/meu-projeto", "nota": "baixa o repositório numa pasta nova, já ligada ao GitHub" }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — só a pasta existe",
+          "linhas": [
+            { "cmd": "gh repo create meu-projeto --private --source=. --push", "nota": "cria o repositório a partir desta pasta e envia os commits" },
+            { "cmd": "git remote -v", "nota": "confere para onde a pasta envia" },
+            { "out": "origin  https://github.com/seu-usuario/meu-projeto.git (push)", "nota": "origin: o nome do GitHub para o git" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "gh repo clone", "url": "https://cli.github.com/manual/gh_repo_clone" },
+        { "titulo": "gh repo create", "url": "https://cli.github.com/manual/gh_repo_create" }
+      ]
+    },
+    {
+      "id": "ciclo",
+      "titulo": "Pull, commit e push",
+      "onde": "Terminal",
+      "faz": "Comece trazendo o que mudou no GitHub. Depois de trabalhar, escolha os arquivos, grave o commit e envie.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "git status responde Your branch is up to date with 'origin/main'. No VS Code, o mesmo ciclo fica em Source Control → Sync Changes."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — meu-projeto",
+          "linhas": [
+            { "cmd": "git pull", "nota": "traz o que mudou no GitHub: pelo site ou de outra máquina" },
+            { "cmd": "git status", "nota": "mostra o que você mudou" },
+            { "cmd": "git add README.md", "nota": "escolhe o que vai no commit" },
+            { "cmd": "git commit -m \"Explica como rodar o projeto\"", "nota": "grava o commit, assinado só por você" },
+            { "cmd": "git push", "nota": "envia para o GitHub" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "git pull", "url": "https://git-scm.com/docs/git-pull" },
+        { "titulo": "git push", "url": "https://git-scm.com/docs/git-push" }
+      ]
+    },
+    {
+      "id": "recusado",
+      "titulo": "Quando o push é recusado",
+      "onde": "Terminal",
+      "faz": "rejected (non-fast-forward) quer dizer que o GitHub tem commits que a pasta não tem. Veja a diferença antes de escolher como alinhar.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "git reset --hard apaga os commits que só existem na pasta: use só quando o git diff vier vazio. Cole um comando por vez, sem comentários: o zsh não os entende."
+      },
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — meu-projeto",
+          "linhas": [
+            { "cmd": "git push" },
+            { "out": "! [rejected]        main -> main (non-fast-forward)", "nota": "o GitHub tem commits que esta pasta não tem" },
+            { "cmd": "git fetch", "nota": "baixa a história do GitHub sem mexer nos seus arquivos" },
+            { "cmd": "git status -sb" },
+            { "out": "## main...origin/main [ahead 2, behind 2]", "nota": "2 commits só aqui e 2 só no GitHub: as histórias se separaram" },
+            { "cmd": "git diff main origin/main", "nota": "vazio: os arquivos são iguais e só a história mudou" },
+            { "cmd": "git reset --hard origin/main", "nota": "com o diff vazio: alinha a pasta com o GitHub" },
+            { "cmd": "git pull --rebase", "nota": "com mudanças suas no diff: põe os seus commits depois dos do GitHub" }
+          ]
+        }
+      ],
+      "fontes": [
+        { "titulo": "git fetch", "url": "https://git-scm.com/docs/git-fetch" },
+        { "titulo": "git reset", "url": "https://git-scm.com/docs/git-reset" },
+        { "titulo": "git pull", "url": "https://git-scm.com/docs/git-pull" }
+      ]
+    }
+  ]
+}
