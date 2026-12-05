@@ -524,6 +524,55 @@ const statusText = (page) => page.textContent('#status');
   await ctx.close();
 }
 
+// ---------- macOS | Windows ----------
+{
+  const { ctx, page, problems } = await open({ colorScheme: 'light' }, '#trilha');
+  const osState = () => page.evaluate(() => ({
+    os: document.documentElement.dataset.os,
+    pressed: [...document.querySelectorAll('#os button')].map((b) => b.dataset.os + ':' + b.getAttribute('aria-pressed')).join(),
+    first: document.querySelector('#steps .cmd-text')?.textContent ?? '',
+    prompt: document.querySelector('#steps .t-prompt')?.textContent,
+    titles: [...document.querySelectorAll('#steps .win-title')].slice(0, 2).map((t) => t.textContent),
+    kbd: [...document.querySelectorAll('#steps .key')].map((k) => k.textContent),
+    note: !document.getElementById('os-note').hidden,
+    progress: document.getElementById('progress-text').textContent,
+    nivel: document.querySelector('.hero-variant[data-nivel="avancado"] p').textContent,
+  }));
+  const beside = await page.evaluate(() => {
+    const o = document.getElementById('os').getBoundingClientRect(), t = document.getElementById('theme').getBoundingClientRect();
+    return Math.abs((o.top + o.height / 2) - (t.top + t.height / 2)) < 4 && o.right <= t.left + 1 && t.right > innerWidth - 120;
+  });
+  ok('system switch sits beside the theme button, top right', beside);
+  const mac = await osState();
+  ok('this Mac opens the macOS commands', mac.os === 'mac' && mac.pressed === 'mac:true,win:false' && mac.first.includes('curl -fsSL https://claude.ai/install.sh') && mac.prompt === '~ % ' && !mac.note, JSON.stringify(mac));
+  await page.click('[data-step="instalar"] .done-btn');
+  await page.click('#os [data-os="win"]');
+  await page.waitForTimeout(400);
+  const win = await osState();
+  ok('Windows: PowerShell commands, prompt and window titles', win.os === 'win' && win.pressed === 'mac:false,win:true' && win.first.includes('winget install --id Git.Git') &&
+    win.prompt === 'PS> ' && win.titles[0] === 'PowerShell', JSON.stringify(win));
+  ok('Windows: ⌘ shortcuts become Ctrl', win.kbd.length > 0 && win.kbd.every((k) => k.startsWith('Ctrl+Shift+')), JSON.stringify(win.kbd));
+  ok('Windows: the header says PowerShell, and says the flow was tested on a Mac', win.nivel.startsWith('Abra o PowerShell') && win.note);
+  ok('switching system keeps the progress', win.progress.includes('1 de 6') && (await page.$$('#steps .step.is-done')).length === 1, win.progress);
+  const winCmds = await page.$$eval('.trail .cmd-text', (n) => n.map((x) => [...x.childNodes].filter((c) => !c.classList?.contains('mark')).map((c) => c.textContent).join('').replace(/^PS> |^> /, '')));
+  ok('Windows: no macOS command left in any guide', !winCmds.some((c) => /^(brew|open |curl |echo |mkdir -p)/.test(c)) &&
+    winCmds.includes('Add-Content -Path .gitignore -Value ".env"') && winCmds.includes('start index.html') && winCmds.includes('winget install --id GitHub.cli --source winget'), JSON.stringify(winCmds.filter((c) => /^(brew|open|curl|echo|mkdir)/.test(c))));
+  const copyBtn = await page.$('#steps [data-step="instalar"] .line-copy');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await copyBtn.click();
+  ok('Windows: Copiar copies the PowerShell command', (await page.evaluate(() => navigator.clipboard.readText())) === 'winget install --id Git.Git -e --source winget');
+  await page.screenshot({ path: SHOTS + 'windows-trail.png' });
+  await page.goto(PAGE + '#vscode');
+  ok('Windows: choice is remembered, and the VS Code screens say Ctrl', (await osState()).os === 'win' && (await page.textContent('#vs-steps')).includes('Ctrl+Enter to commit'));
+  await page.goto(PAGE + '#skills');
+  ok('Windows note is not on the Skills tab', (await osState()).note === false);
+  await page.focus('#os [data-os="win"]');
+  await page.keyboard.press('ArrowLeft');
+  ok('arrow keys switch the system back to macOS', (await osState()).os === 'mac' && (await page.evaluate(() => document.activeElement.dataset.os)) === 'mac');
+  ok('no console errors (system switch)', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
 // ---------- Narrow screen ----------
 {
   const { ctx, page, problems } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
@@ -546,6 +595,17 @@ const statusText = (page) => page.textContent('#status');
   ok('mobile: Verificação tab has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.$eval('#vf-steps [data-step="publicar"] .win', (e) => e.scrollIntoView());
   await page.screenshot({ path: SHOTS + 'verificacao-mobile.png' });
+  await page.click('#os [data-os="win"]');
+  ok('mobile: system switch fits, no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('os').getBoundingClientRect().right <= innerWidth));
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(700);
+  const top = await page.evaluate(() => {
+    const t = document.getElementById('tabs-thumb').getBoundingClientRect(), s = document.querySelector('#tabs [aria-selected="true"]').getBoundingClientRect();
+    const th = document.getElementById('theme').getBoundingClientRect(), o = document.getElementById('os').getBoundingClientRect();
+    return { thumb: Math.abs(t.left - s.left) < 1.5, oneRow: Math.abs((th.top + th.height / 2) - (o.top + o.height / 2)) < 4 && th.height < 60, name: document.querySelector('#theme .theme-label').getBoundingClientRect().width <= 1 && document.querySelector('#theme .theme-label').textContent.length > 0 };
+  });
+  ok('mobile: tab highlight under the chosen tab; system and theme on one row, theme named for screen readers', top.thumb && top.oneRow && top.name, JSON.stringify(top));
+  await page.screenshot({ path: SHOTS + 'windows-mobile.png' });
   ok('mobile: GitHub settings screens hide their sidebar', await page.$$eval('.gh-side', (n) => n.filter((x) => x.checkVisibility()).length === 0));
   ok('no console errors (mobile)', problems.length === 0, problems.join(' | '));
   await ctx.close();

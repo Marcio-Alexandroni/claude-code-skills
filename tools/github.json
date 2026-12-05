@@ -18,7 +18,11 @@
           "linhas": [
             {
               "cmd": "brew install gh",
-              "nota": "instala o GitHub CLI, o comando gh"
+              "nota": "instala o GitHub CLI, o comando gh",
+              "win": {
+                "cmd": "winget install --id GitHub.cli --source winget",
+                "nota": "instala o GitHub CLI, o comando gh. Depois, abra uma janela nova"
+              }
             },
             {
               "cmd": "gh auth login",
@@ -30,7 +34,10 @@
             },
             {
               "out": "✓ Logged in to github.com account seu-usuario (keyring)",
-              "nota": "a senha fica nas Chaves do macOS, não num arquivo"
+              "nota": "a senha fica nas Chaves do macOS, não num arquivo",
+              "win": {
+                "nota": "a senha fica no Gerenciador de Credenciais do Windows, não num arquivo"
+              }
             }
           ]
         }
@@ -44,7 +51,14 @@
           "titulo": "gh auth login",
           "url": "https://cli.github.com/manual/gh_auth_login"
         }
-      ]
+      ],
+      "win": {
+        "faz": "Instala o GitHub CLI e, numa janela nova do PowerShell, faz o login pelo navegador. Responda GitHub.com, HTTPS, Yes para usar a conta também no git, e Login with a web browser.",
+        "sinal": {
+          "tipo": "ok",
+          "texto": "gh auth status mostra Logged in to github.com. Se gh não for reconhecido, abra uma janela nova do PowerShell."
+        }
+      }
     },
     {
       "id": "email",
@@ -353,7 +367,13 @@
           "titulo": "git pull",
           "url": "https://git-scm.com/docs/git-pull"
         }
-      ]
+      ],
+      "win": {
+        "sinal": {
+          "tipo": "atencao",
+          "texto": "git reset --hard apaga os commits que só existem na pasta: use só quando o git diff vier vazio. Cole um comando por vez."
+        }
+      }
     }
   ]
 }

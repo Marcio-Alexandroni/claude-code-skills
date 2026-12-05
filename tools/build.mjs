@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { extract, machine, tilde } from './lib.mjs';
+import { extract, machine, tilde, forOS } from './lib.mjs';
 
 const here = (f) => new URL('./' + f, import.meta.url);
 const HOME = homedir();
@@ -68,57 +68,62 @@ const here_ = {
     : { ok: false, texto: 'Este projeto ainda não tem a seção “Agent skills” no CLAUDE.md.' },
 };
 
-const trilha = JSON.parse(readFileSync(here('trilha.json'), 'utf8'));
-const expandLine = (l) => {
-  if (l.gen === 'pluginCommands') return pluginCommands();
-  if (l.out?.startsWith('$')) { const v = values[l.out.slice(1)]; return v ? [{ ...l, out: v }] : []; }
-  return [l];
-};
-const trail = {
-  ...trilha,
-  // {plugins}: what someone else gets by following the trail (personal skills live only on this machine).
-  niveis: trilha.niveis.map((n) => ({ ...n, texto: n.texto.replace('{total}', String(skills.length)).replace('{passos}', String(trilha.passos.length))
-    .replace('{plugins}', String(skills.filter((s) => s.command.includes(':')).length)) })),
-  passos: trilha.passos.map((p) => ({
-    ...p,
-    janelas: p.janelas.map((w) => (w.linhas ? { ...w, linhas: w.linhas.flatMap(expandLine) } : w)),
-    maquina: here_[p.id]?.() ?? null,
-  })),
-};
+const raw_ = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
+// Every guide is built twice: for macOS (the default) and for Windows (its `win` fields).
+function guidesFor(os) {
+  const trilha = forOS(raw_('trilha.json'), os);
+  const expandLine = (l) => {
+    if (l.gen === 'pluginCommands') return pluginCommands();
+    if (l.out?.startsWith('$')) { const v = values[l.out.slice(1)]; return v ? [{ ...l, out: v }] : []; }
+    return [l];
+  };
+  const trail = {
+    ...trilha,
+    // {plugins}: what someone else gets by following the trail (personal skills live only on this machine).
+    niveis: trilha.niveis.map((n) => ({ ...n, texto: n.texto.replace('{total}', String(skills.length)).replace('{passos}', String(trilha.passos.length))
+      .replace('{plugins}', String(skills.filter((s) => s.command.includes(':')).length)) })),
+    passos: trilha.passos.map((p) => ({
+      ...p,
+      janelas: p.janelas.map((w) => (w.linhas ? { ...w, linhas: w.linhas.flatMap(expandLine) } : w)),
+      maquina: here_[p.id]?.() ?? null,
+    })),
+  };
 
-/* ---------- VS Code guide: texts from vscode.json, screens filled from this machine ---------- */
-const vs = JSON.parse(readFileSync(here('vscode.json'), 'utf8'));
-// One GitHub window per installed plugin whose code lives in a GitHub repository.
-const expandScreen = (w) => (w.gen === 'pluginRepos'
-  ? box.plugins.filter((p) => p.source).map((p) => ({ tipo: 'github', plugin: p.name }))
-  : [w]);
-const vscode = { ...vs, passos: vs.passos.map((p) => ({ ...p, janelas: p.janelas.flatMap(expandScreen) })) };
+  /* ---------- VS Code guide: texts from vscode.json, screens filled from this machine ---------- */
+  const vs = forOS(raw_('vscode.json'), os);
+  // One GitHub window per installed plugin whose code lives in a GitHub repository.
+  const expandScreen = (w) => (w.gen === 'pluginRepos'
+    ? box.plugins.filter((p) => p.source).map((p) => ({ tipo: 'github', plugin: p.name }))
+    : [w]);
+  const vscode = { ...vs, passos: vs.passos.map((p) => ({ ...p, janelas: p.janelas.flatMap(expandScreen) })) };
 
-/* ---------- GitHub guide: texts from github.json, "Nesta máquina" from config files ---------- */
-const gh = box.github;
-const ghHere = {
-  conectar: () => gh.ghConnected
-    ? { ok: true, texto: 'o GitHub CLI já está conectado ao github.com.' }
-    : { ok: false, texto: 'o GitHub CLI ainda não está conectado: rode os comandos acima.' },
-  identidade: () => gh.gitEmailPrivate === true
-    ? { ok: true, texto: 'o e-mail global do git já é o endereço privado do GitHub.' }
-    : gh.gitEmailPrivate === false
-      ? { ok: false, texto: 'o e-mail global do git ainda é um endereço pessoal: os próximos commits vão mostrá-lo. Rode o segundo comando acima.' }
-      : { ok: false, texto: 'o git ainda não tem e-mail global.' },
-  autoria: () => gh.claudeCoAuthor
-    ? { ok: false, texto: 'o ~/.claude/settings.json ainda não tem attribution: o Claude aparece como coautor dos commits.' }
-    : { ok: true, texto: 'attribution já está no ~/.claude/settings.json: os commits saem só com o seu nome.' },
-  repositorio: () => gh.repo
-    ? { ok: true, texto: `esta pasta já está ligada a github.com/${gh.repo}.` }
-    : null,
-};
-const ghGuide = JSON.parse(readFileSync(here('github.json'), 'utf8'));
-const github = { ...ghGuide, passos: ghGuide.passos.map((p) => ({ ...p, maquina: ghHere[p.id]?.() ?? null })) };
+  /* ---------- GitHub guide: texts from github.json, "Nesta máquina" from config files ---------- */
+  const gh = box.github;
+  const ghHere = {
+    conectar: () => gh.ghConnected
+      ? { ok: true, texto: 'o GitHub CLI já está conectado ao github.com.' }
+      : { ok: false, texto: 'o GitHub CLI ainda não está conectado: rode os comandos acima.' },
+    identidade: () => gh.gitEmailPrivate === true
+      ? { ok: true, texto: 'o e-mail global do git já é o endereço privado do GitHub.' }
+      : gh.gitEmailPrivate === false
+        ? { ok: false, texto: 'o e-mail global do git ainda é um endereço pessoal: os próximos commits vão mostrá-lo. Rode o segundo comando acima.' }
+        : { ok: false, texto: 'o git ainda não tem e-mail global.' },
+    autoria: () => gh.claudeCoAuthor
+      ? { ok: false, texto: 'o ~/.claude/settings.json ainda não tem attribution: o Claude aparece como coautor dos commits.' }
+      : { ok: true, texto: 'attribution já está no ~/.claude/settings.json: os commits saem só com o seu nome.' },
+    repositorio: () => gh.repo
+      ? { ok: true, texto: `esta pasta já está ligada a github.com/${gh.repo}.` }
+      : null,
+  };
+  const ghGuide = forOS(raw_('github.json'), os);
+  const github = { ...ghGuide, passos: ghGuide.passos.map((p) => ({ ...p, maquina: ghHere[p.id]?.() ?? null })) };
 
-/* ---------- Verificação: one real project, from Plan mode to GitHub Pages (tested on a real repository) ---------- */
-const verificacao = JSON.parse(readFileSync(here('verificacao.json'), 'utf8'));
+  /* ---------- Verificação: one real project, from Plan mode to GitHub Pages (tested on a real repository) ---------- */
+  const verificacao = forOS(raw_('verificacao.json'), os);
+  return { trail, vscode, github, verificacao };
+}
 
-const data = { generatedAt: new Date().toISOString(), groups, skills, trail, vscode, github, verificacao, machine: box };
+const data = { generatedAt: new Date().toISOString(), groups, skills, ...guidesFor('mac'), win: guidesFor('win'), machine: box };
 const json = JSON.stringify(tilde(data)).replace(/</g, '\\u003c');
 const html = readFileSync(here('template.html'), 'utf8').replace('__DATA__', () => json);
 const out = process.argv[2] ?? fileURLToPath(new URL('../index.html', import.meta.url));

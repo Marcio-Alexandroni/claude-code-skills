@@ -22,7 +22,10 @@
             },
             {
               "cmd": "claude --permission-mode plan",
-              "nota": "abre o Claude já no Plan mode. Numa sessão aberta, Shift+Tab troca de modo"
+              "nota": "abre o Claude já no Plan mode. Numa sessão aberta, Shift+Tab troca de modo",
+              "win": {
+                "nota": "abre o Claude já no Plan mode. Numa sessão aberta, Shift+Tab (ou Alt+M) troca de modo"
+              }
             }
           ]
         },
@@ -112,7 +115,10 @@
           "linhas": [
             {
               "cmd": "open index.html",
-              "nota": "abre a página no navegador padrão"
+              "nota": "abre a página no navegador padrão",
+              "win": {
+                "cmd": "start index.html"
+              }
             }
           ]
         },

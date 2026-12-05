@@ -189,3 +189,22 @@ export function gitConfigSection(file, section) {
   }
   return out;
 }
+
+/* ---------- One guide, two systems ----------
+   A guide is written for macOS. Any object may carry `win`: the fields that differ on Windows.
+   An object with `so: "mac"` or `so: "win"` (a line, a window) exists only on that system.
+   On Windows, ⌘ shortcuts become Ctrl and the Terminal becomes PowerShell. */
+const winText = (s) => s
+  .replace(/⌘⇧([A-Z])/g, 'Ctrl+Shift+$1')
+  .replace(/⌘(Enter|[A-Z])\b/g, 'Ctrl+$1')
+  .replace(/^Terminal — zsh\b/, 'PowerShell')
+  .replace(/^Terminal\b/, 'PowerShell');
+export function forOS(x, os) {
+  if (Array.isArray(x)) return x.filter((v) => !(v && typeof v === 'object' && v.so && v.so !== os)).map((v) => forOS(v, os));
+  if (x && typeof x === 'object') {
+    const { win, so, ...rest } = x;
+    const merged = os === 'win' && win ? { ...rest, ...win } : rest;
+    return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, forOS(v, os)]));
+  }
+  return typeof x === 'string' && os === 'win' ? winText(x) : x;
+}

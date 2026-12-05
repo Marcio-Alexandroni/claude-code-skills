@@ -4,7 +4,10 @@
       "id": "avancado",
       "rotulo": "Avançado",
       "titulo": "Instalação rápida",
-      "texto": "Abra o Terminal e siga os {passos} passos em ordem. Cada um diz, numa linha, o que os comandos fazem e o que conferir."
+      "texto": "Abra o Terminal e siga os {passos} passos em ordem. Cada um diz, numa linha, o que os comandos fazem e o que conferir.",
+      "win": {
+        "texto": "Abra o PowerShell e siga os {passos} passos em ordem. Cada um diz, numa linha, o que os comandos fazem e o que conferir."
+      }
     },
     {
       "id": "iniciante",
@@ -30,12 +33,32 @@
           "titulo": "Terminal — zsh",
           "linhas": [
             {
+              "cmd": "winget install --id Git.Git -e --source winget",
+              "nota": "instala o Git for Windows: o Claude Code usa o Git Bash dele para rodar comandos",
+              "so": "win"
+            },
+            {
               "cmd": "curl -fsSL https://claude.ai/install.sh | bash",
-              "nota": "baixa e roda o instalador oficial (macOS, Linux ou WSL)"
+              "nota": "baixa e roda o instalador oficial (macOS, Linux ou WSL)",
+              "win": {
+                "cmd": "irm https://claude.ai/install.ps1 | iex",
+                "nota": "baixa e roda o instalador oficial do Claude Code, sem precisar de administrador"
+              }
             },
             {
               "cmd": "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc",
-              "nota": "se o instalador avisar que ~/.local/bin is not in your PATH: põe o comando claude no caminho do Terminal"
+              "nota": "se o instalador avisar que ~/.local/bin is not in your PATH: põe o comando claude no caminho do Terminal",
+              "so": "mac"
+            },
+            {
+              "cmd": "$currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')",
+              "nota": "se o instalador avisar que .local\\bin is not in your PATH: lê o PATH do seu usuário",
+              "so": "win"
+            },
+            {
+              "cmd": "[Environment]::SetEnvironmentVariable('PATH', \"$currentPath;$env:USERPROFILE\\.local\\bin\", 'User')",
+              "nota": "e acrescenta a pasta do comando claude a ele",
+              "so": "win"
             }
           ]
         },
@@ -45,7 +68,10 @@
           "linhas": [
             {
               "cmd": "claude --version",
-              "nota": "numa janela nova do Terminal (⌘N), como pede a doc: a janela antiga ainda não conhece o comando claude"
+              "nota": "numa janela nova do Terminal (⌘N), como pede a doc: a janela antiga ainda não conhece o comando claude",
+              "win": {
+                "nota": "numa janela nova do PowerShell: a janela antiga ainda não conhece os comandos git e claude"
+              }
             },
             {
               "out": "$claudeVersionOutput",
@@ -62,7 +88,29 @@
           "titulo": "Setup",
           "url": "https://code.claude.com/docs/en/setup"
         }
-      ]
+      ],
+      "win": {
+        "faz": "Instala o Git for Windows e o Claude Code pelos instaladores oficiais. Se o instalador avisar que .local\\bin não está no PATH, rode as duas linhas seguintes. Depois, numa janela nova do PowerShell, claude --version confirma a instalação.",
+        "seDerErrado": "se a janela nova responder que claude não é reconhecido, rode as duas linhas do PATH do primeiro quadro e abra outra janela. Se ainda falhar, rode claude doctor.",
+        "sinal": {
+          "tipo": "ok",
+          "texto": "aparece um número de versão. Se claude não for reconhecido, faltam as duas linhas do PATH."
+        },
+        "fontes": [
+          {
+            "titulo": "Setup",
+            "url": "https://code.claude.com/docs/en/setup"
+          },
+          {
+            "titulo": "Corrigir o PATH",
+            "url": "https://code.claude.com/docs/en/troubleshoot-install"
+          },
+          {
+            "titulo": "Git for Windows",
+            "url": "https://git-scm.com/install/windows"
+          }
+        ]
+      }
     },
     {
       "id": "criar",
@@ -81,11 +129,17 @@
           "linhas": [
             {
               "cmd": "git --version",
-              "nota": "confere o git. Num Mac novo, abre o aviso para instalar as ferramentas da Apple: aceite e rode de novo"
+              "nota": "confere o git. Num Mac novo, abre o aviso para instalar as ferramentas da Apple: aceite e rode de novo",
+              "win": {
+                "nota": "confere o git instalado no passo 1"
+              }
             },
             {
               "cmd": "mkdir -p ~/Projetos/meu-projeto",
-              "nota": "cria a pasta do projeto"
+              "nota": "cria a pasta do projeto",
+              "win": {
+                "cmd": "mkdir ~/Projetos/meu-projeto"
+              }
             },
             {
               "cmd": "cd ~/Projetos/meu-projeto",
@@ -129,7 +183,11 @@
           "titulo": "Instalar o git",
           "url": "https://git-scm.com/book/en/v2/Getting-Started-Installing-Git"
         }
-      ]
+      ],
+      "win": {
+        "seDerErrado": "se git ou claude não forem reconhecidos, abra uma janela nova do PowerShell: o que o passo 1 instalou só aparece em janelas novas. Dentro de uma sessão, /login entra de novo e /logout sai da conta.",
+        "precisa": "uma conta Pro, Max, Ultra, Team, Enterprise ou Console. O plano gratuito do claude.ai não inclui o Claude Code. E o git, instalado no passo 1."
+      }
     },
     {
       "id": "vscode",
@@ -149,7 +207,10 @@
           "linhas": [
             {
               "cmd": "open -a \"Visual Studio Code\" ~/Projetos/meu-projeto",
-              "nota": "abre a pasta do projeto no VS Code. Na primeira vez, ele pergunta se você confia nela: confie"
+              "nota": "abre a pasta do projeto no VS Code. Na primeira vez, ele pergunta se você confia nela: confie",
+              "win": {
+                "cmd": "code \"$HOME\\Projetos\\meu-projeto\""
+              }
             }
           ]
         },
@@ -181,7 +242,26 @@
         }
       ],
       "precisa": "o VS Code 1.94 ou mais novo, instalado na pasta Aplicativos.",
-      "seDerErrado": "se o comando open não achar o VS Code, abra o VS Code e use File → Open Folder… para escolher ~/Projetos/meu-projeto."
+      "seDerErrado": "se o comando open não achar o VS Code, abra o VS Code e use File → Open Folder… para escolher ~/Projetos/meu-projeto.",
+      "win": {
+        "instrucao": "Baixe o VS Code em code.visualstudio.com e instale com a opção Add to PATH marcada. Abra a pasta do projeto com o comando abaixo e, quando o VS Code perguntar, diga que confia nos autores da pasta. Depois aperte ⌘⇧X, busque “Claude Code” e clique em Install.",
+        "precisa": "o VS Code 1.94 ou mais novo.",
+        "seDerErrado": "se o comando code não for reconhecido, abra uma janela nova do PowerShell, ou abra o VS Code e use File → Open Folder… para escolher a pasta meu-projeto.",
+        "fontes": [
+          {
+            "titulo": "VS Code no Windows",
+            "url": "https://code.visualstudio.com/docs/setup/windows"
+          },
+          {
+            "titulo": "Confiar na pasta",
+            "url": "https://code.visualstudio.com/docs/editing/workspaces/workspace-trust"
+          },
+          {
+            "titulo": "VS Code",
+            "url": "https://code.claude.com/docs/en/vs-code"
+          }
+        ]
+      }
     },
     {
       "id": "seguranca",
@@ -200,7 +280,10 @@
           "linhas": [
             {
               "cmd": "echo \".env\" >> .gitignore",
-              "nota": "o git nunca envia o .env: senhas e chaves ficam só na sua máquina"
+              "nota": "o git nunca envia o .env: senhas e chaves ficam só na sua máquina",
+              "win": {
+                "cmd": "Add-Content -Path .gitignore -Value \".env\""
+              }
             }
           ]
         },
@@ -294,7 +377,10 @@
           "linhas": [
             {
               "cmd": "mkdir -p ~/.claude/skills/minha-skill",
-              "nota": "opcional: a pasta de uma skill sua"
+              "nota": "opcional: a pasta de uma skill sua",
+              "win": {
+                "cmd": "mkdir ~/.claude/skills/minha-skill"
+              }
             }
           ]
         },

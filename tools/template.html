@@ -203,6 +203,20 @@
     font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2);
   }
 
+  /* ---------- macOS | Windows, beside the theme button ---------- */
+  .tabs-tools { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+  .os-seg button { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .os-seg svg { width: 0.95rem; height: 0.95rem; flex: none; fill: currentColor; }
+  .os-seg .apple { margin-top: -0.12rem; }
+  .os-note { margin: 0.9rem 0 0; font-size: 0.8125rem; color: var(--text-2); }
+  .os-note strong { color: var(--text); font-weight: 600; }
+  @media (max-width: 40rem) {
+    .tabs-tools { width: 100%; justify-content: space-between; margin-left: 0; }
+    /* No room for both labels on a phone: the theme keeps its icon, and its name for screen readers. */
+    .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .theme-btn { padding-left: 0.25rem; }
+  }
+
   /* ---------- Light / dark button ----------
      Icon and label show the theme in use (sun = Modo claro, moon = Modo
      noturno); the other icon turns away as it fades, so the swap reads as one
@@ -894,6 +908,12 @@
         <button type="button" role="tab" id="tab-verificacao" data-tab="verificacao" aria-controls="panel-verificacao" aria-selected="false" tabindex="-1">Verificação</button>
         <button type="button" role="tab" id="tab-skills" data-tab="skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Skills <span class="tab-count" id="tab-count"></span></button>
       </div>
+      <div class="tabs-tools">
+      <div class="seg os-seg" id="os" role="group" aria-label="Sistema dos comandos">
+        <span class="seg-thumb" id="os-thumb" aria-hidden="true"></span>
+        <button type="button" data-os="mac" aria-pressed="false" title="Comandos para macOS"><svg class="apple" viewBox="0 0 814 1000" aria-hidden="true"><path d="M788 341c-6 4-108 61-108 189 0 148 130 200 134 201-1 3-21 71-68 141-43 62-88 123-155 123s-85-39-162-39c-76 0-103 40-164 40s-104-57-153-127C55 790 9 664 9 545c0-191 124-292 246-292 65 0 119 43 160 43 39 0 100-45 174-45 28 0 129 3 199 90zM558 163c31-37 52-87 52-138 0-7-1-14-2-20-50 2-109 33-145 75-28 32-54 82-54 133 0 8 1 15 2 18 3 0 8 1 13 1 45 0 102-30 134-69z"/></svg>macOS</button>
+        <button type="button" data-os="win" aria-pressed="false" title="Comandos para Windows"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 2.2 6.6 1.3v6.3H0zM7.4 1.2 16 0v7.6H7.4zM0 8.4h6.6v6.3L0 13.8zM7.4 8.4H16V16l-8.6-1.2z"/></svg>Windows</button>
+      </div>
       <button type="button" class="theme-btn" id="theme">
         <span class="theme-label"><span class="when-light">Modo claro</span><span class="when-dark">Modo noturno</span></span>
         <span class="theme-icon" aria-hidden="true">
@@ -901,7 +921,9 @@
           <svg class="moon" viewBox="0 0 20 20" fill="currentColor"><path d="M16.9 12.6A7.25 7.25 0 0 1 7.4 3.1a.6.6 0 0 0-.8-.72A7.9 7.9 0 1 0 17.62 13.4a.6.6 0 0 0-.72-.8Z"/></svg>
         </span>
       </button>
+      </div>
     </div>
+    <p class="os-note" id="os-note" hidden><strong>No Windows:</strong> comandos das documentações oficiais do Claude Code, do GitHub CLI, do Git e do VS Code, para o PowerShell. O fluxo completo foi testado num Mac.</p>
   </header>
 
   <!-- On wide screens the current guide's progress lives here: beside the title, then following the scroll. -->
@@ -1371,7 +1393,13 @@
   /* ================================================================
      Install trail
      ================================================================ */
-  const TRAIL = DATA.trail;
+  // macOS or Windows: chosen by the switch and remembered; on the first visit, this computer's system.
+  const OS_IDS = ['mac', 'win'];
+  let os = (() => { try { return localStorage.getItem('so'); } catch { return null; } })();
+  if (!OS_IDS.includes(os)) os = /win/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? '') ? 'win' : 'mac';
+  document.documentElement.dataset.os = os;
+  const guides = () => (os === 'win' ? DATA.win : DATA);
+  const TRAIL = guides().trail;
   const ICON_SHIELD = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.75 3 4v4.6c0 3.6 2.55 6.55 6 7.65 3.45-1.1 6-4.05 6-7.65V4L9 1.75Z"/><path d="m6.4 9 1.8 1.8 3.4-3.6" stroke-linecap="round"/></svg>';
   const ICON_READY = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="7.25"/><path d="m5.75 9.25 2.2 2.2 4.3-4.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_WARN = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.7 2.75a1.5 1.5 0 0 1 2.6 0l5.95 10.3a1.5 1.5 0 0 1-1.3 2.25H3.05a1.5 1.5 0 0 1-1.3-2.25Z"/><path d="M9 6.9v3.3"/><path d="M9 12.6v.1" stroke-width="2"/></svg>';
@@ -1565,7 +1593,7 @@
         parts: [
           activityBar('scm', { badge: { scm: '1' } }),
           el('div', { class: 'vsc-side' }, el('h4', { text: 'SOURCE CONTROL' }),
-            el('div', { class: 'vsc-field dim', text: "Message (⌘Enter to commit on 'main')" }),
+            el('div', { class: 'vsc-field dim', text: `Message (${os === 'win' ? 'Ctrl+' : '⌘'}Enter to commit on 'main')` }),
             el('span', { class: 'vsc-btn wide', text: '✓ Commit' }),
             el('div', { class: 'vsc-scm-sec' }, el('span', {}, 'Changes ', mark(2)), el('span', { class: 'vsc-count', text: '1' })),
             el('div', { class: 'vsc-file' }, el('span', { text: parts.pop() }), el('span', { class: 'dir', text: parts.join('/') }), el('span', { class: 'u', text: 'U' }))),
@@ -1751,7 +1779,7 @@
         else if (l.cmd) {
           // One Copiar per command: exactly what to paste, one at a time (several lines pasted
           // into Claude Code would become one multi-line request, not several commands).
-          const prompt = claude ? el('span', { class: 't-claude', text: '> ' }) : el('span', { class: 't-prompt', text: '~ % ' });
+          const prompt = claude ? el('span', { class: 't-claude', text: '> ' }) : el('span', { class: 't-prompt', text: os === 'win' ? 'PS> ' : '~ % ' });
           const b = el('button', { class: 'line-copy', type: 'button', 'aria-label': 'Copiar o comando ' + l.cmd, title: 'Copiar: ' + l.cmd },
             svg(ICON_COPY), el('span', { text: 'Copiar' }));
           b.addEventListener('click', () => copyCommand(l.cmd, b));
@@ -1781,10 +1809,10 @@
   // Inline `code` and ⌘-style keys inside the step texts.
   function richText(text) {
     const parts = [];
-    for (const piece of text.split(/(⌘⇧[A-Z]|~\/\.claude\/settings\.json|git (?:config|clone|pull|push|status|fetch|diff|reset|commit|add|remote|ls-files)(?: --[a-z]+)?|gh (?:auth|repo) [a-z]+|--private|open index\.html|index\.html|attribution|Co-Authored-By|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude --[a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
+    for (const piece of text.split(/(⌘⇧[A-Z]|Ctrl\+Shift\+[A-Z]|~\/\.claude\/settings\.json|git (?:config|clone|pull|push|status|fetch|diff|reset|commit|add|remote|ls-files)(?: --[a-z]+)?|gh (?:auth|repo) [a-z]+|--private|open index\.html|index\.html|attribution|Co-Authored-By|(?<![\w/])\/plugin [a-z]+|(?<![\w/])\/[a-z][\w:-]*|@[\w.]+|claude --[a-z-]+|claude doctor|\.claude\/settings\.json|\.env)/g)) {
       if (!piece) continue;
       if (/^@/.test(piece)) parts.push(el('code', { text: piece }));
-      else if (/^⌘⇧/.test(piece)) parts.push(el('kbd', { class: 'key', text: piece }));
+      else if (/^(⌘⇧|Ctrl\+Shift\+)/.test(piece)) parts.push(el('kbd', { class: 'key', text: piece }));
       else if (/^(\/[a-z]|claude |\.claude|\.env|~\/|git |gh |--private|attribution|Co-Authored-By|open index|index\.html)/.test(piece)) parts.push(el('code', { text: piece }));
       else parts.push(piece);
     }
@@ -1797,9 +1825,11 @@
      Used by the install trail and by the VS Code guide; ids carry the guide's prefix. */
   function mountGuide(guide, { prefix, storageKey, doneTitle, endPending, endDone, next }) {
     const $ = (id) => document.getElementById(prefix + id);
-    const STEPS = guide.passos;
+    let STEPS = guide.passos;
     const stepsRoot = $('steps');
-    const stepDom = STEPS.map((p, i) => {
+    // Rebuilt when the system changes: same steps and ids, other commands. Progress stays.
+    let stepDom = [];
+    const buildSteps = () => { stepsRoot.replaceChildren(); stepDom = STEPS.map((p, i) => {
       const doneBtn = el('button', { class: 'done-btn', type: 'button', 'aria-pressed': 'false' });
       const sources = el('span', { class: 'sources' }, p.fontes.length > 1 ? 'Fontes: ' : 'Fonte: ');
       p.fontes.forEach((f, j) => {
@@ -1850,7 +1880,8 @@
       const node = li.querySelector('.step-node');
       node.addEventListener('click', () => { if (done.has(p.id)) setDone(i - 1, node); });
       return { id: p.id, li, doneBtn, node };
-    });
+    }); };
+    buildSteps();
     const goBtn = $('go-skills');
     goBtn.textContent = next.label;
     // Next guide: open it at its beginning (its own title), not halfway down the page.
@@ -1925,18 +1956,18 @@
     }
     progressReset.addEventListener('click', () => { done.clear(); saveDone(); renderProgress(true); });
     renderProgress(false);
-    return { stepsRoot };
+    return { stepsRoot, setGuide(g) { STEPS = g.passos; buildSteps(); renderProgress(false); } };
   }
 
   {
     const heroCopy = document.getElementById('hero-copy');
     const levelSeg = document.getElementById('level');
     for (const n of TRAIL.niveis) {
-      heroCopy.prepend(el('div', { class: 'hero-variant', 'data-for': 'trilha ' + n.id }, el('h1', { text: n.titulo }), el('p', { text: n.texto })));
+      heroCopy.prepend(el('div', { class: 'hero-variant', 'data-for': 'trilha ' + n.id, 'data-nivel': n.id }, el('h1', { text: n.titulo }), el('p', { text: n.texto })));
       levelSeg.append(el('button', { type: 'button', 'data-level': n.id, 'aria-pressed': 'false', text: n.rotulo }));
     }
   }
-  const VSC = DATA.vscode;
+  const VSC = guides().vscode;
   const trailGuide = mountGuide(TRAIL, {
     prefix: '', storageKey: 'trilha-concluidos', doneTitle: 'Trilha concluída',
     endPending: ' o seu repositório no GitHub: conectar, assinar os commits só com o seu nome e enviar o primeiro commit.',
@@ -1945,22 +1976,22 @@
   });
   // The order of the guides: Trilha → GitHub → VS Code → Verificação → Skills. No commit happens
   // before the GitHub guide has signed them with the user's name only.
-  const GH = DATA.github;
-  mountGuide(GH, {
+  const GH = guides().github;
+  const ghGuide = mountGuide(GH, {
     prefix: 'gh-', storageKey: 'github-concluidos', doneTitle: 'Guia concluído',
     endPending: ' o guia visual do Claude Code no VS Code: abrir, dar contexto, revisar e fazer commit e pull request pelo chat.',
     endDone: ' Siga para o guia do VS Code.',
     next: { tab: 'vscode', label: 'Ir para o VS Code →' },
   });
-  mountGuide(VSC, {
+  const vsGuide = mountGuide(VSC, {
     prefix: 'vs-', storageKey: 'vscode-concluidos', doneTitle: 'Guia concluído',
     endPending: ' a verificação: um projeto de verdade, do pedido em palavras ao site no ar no GitHub Pages.',
     endDone: ' Siga para a verificação.',
     next: { tab: 'verificacao', label: 'Ir para a Verificação →' },
   });
   // The last guide proves the others: plan, build, review, commit and publish one real page.
-  const VF = DATA.verificacao;
-  mountGuide(VF, {
+  const VF = guides().verificacao;
+  const vfGuide = mountGuide(VF, {
     prefix: 'vf-', storageKey: 'verificacao-concluidos', doneTitle: 'Verificação concluída',
     endPending: ` as ${total} skills instaladas, com o que cada uma faz e como chamar.`,
     endDone: ' Daqui pra frente o ciclo é este: pull, pedir, revisar, commit e push. O site atualiza sozinho a cada push na main.',
@@ -2075,6 +2106,7 @@
     }
     paintHero(animate);
     paintDock();
+    paintOsNote();
     if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
     try { localStorage.setItem('aba', id); } catch { /* not persisted */ }
     if (id === 'skills') { placeThumb(false); onScroll(); }
@@ -2097,6 +2129,42 @@
   });
   addEventListener('hashchange', () => setTab(location.hash.slice(1)));
   new ResizeObserver(() => moveTabsThumb(tabButtons.find((b) => b.dataset.tab === currentTab), false)).observe(tabs);
+
+  /* ---------- macOS | Windows ----------
+     Rebuilds the four guides with the other system's commands; progress, tab and level stay. */
+  const osSeg = document.getElementById('os');
+  const osButtons = [...osSeg.querySelectorAll('button')];
+  const moveOsThumb = makeThumb(document.getElementById('os-thumb'));
+  const osNote = document.getElementById('os-note');
+  const paintOsNote = () => { osNote.hidden = os !== 'win' || currentTab === 'skills'; };
+  function setOS(id, { animate = true } = {}) {
+    if (!OS_IDS.includes(id)) return;
+    const changed = id !== os;
+    os = id;
+    document.documentElement.dataset.os = id;
+    for (const b of osButtons) b.setAttribute('aria-pressed', String(b.dataset.os === id));
+    moveOsThumb(osButtons.find((b) => b.dataset.os === id), animate);
+    try { localStorage.setItem('so', id); } catch { /* not persisted */ }
+    paintOsNote();
+    if (!changed) return;
+    const g = guides();
+    trailGuide.setGuide(g.trail); ghGuide.setGuide(g.github); vsGuide.setGuide(g.vscode); vfGuide.setGuide(g.verificacao);
+    for (const n of g.trail.niveis) {
+      const v = document.querySelector(`.hero-variant[data-nivel="${n.id}"]`);
+      v.querySelector('h1').textContent = n.titulo; v.querySelector('p').textContent = n.texto;
+    }
+    paintDock();
+    if (animate && !reduceMotion.matches) document.querySelectorAll('.trail .steps').forEach((r) => r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }));
+  }
+  osSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setOS(b.dataset.os); });
+  osSeg.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = OS_IDS[(OS_IDS.indexOf(os) + 1) % 2];
+    setOS(next);
+    osButtons.find((b) => b.dataset.os === next).focus();
+  });
+  new ResizeObserver(() => moveOsThumb(osButtons.find((b) => b.dataset.os === os), false)).observe(osSeg);
 
   /* ---------- Layout-dependent bits ---------- */
   const toolbar = document.getElementById('toolbar');
@@ -2197,6 +2265,7 @@
 
   const savedTab = (() => { try { return localStorage.getItem('aba'); } catch { return null; } })();
   setTab(location.hash.slice(1) || savedTab || 'trilha', { animate: false });
+  setOS(os, { animate: false });
   placeThumb(false);
   apply();
   onScroll();
