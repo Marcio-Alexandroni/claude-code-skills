@@ -210,6 +210,7 @@
   .os-seg .apple { margin-top: -0.12rem; }
   .os-note { margin: 0.9rem 0 0; font-size: 0.8125rem; color: var(--text-2); }
   .os-note strong { color: var(--text); font-weight: 600; }
+  .os-note code { font: 0.75rem/1.4 var(--mono); padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
   @media (max-width: 40rem) {
     .tabs-tools { width: 100%; justify-content: space-between; margin-left: 0; }
     /* No room for both labels on a phone: the theme keeps its icon, and its name for screen readers. */
@@ -923,7 +924,7 @@
       </button>
       </div>
     </div>
-    <p class="os-note" id="os-note" hidden><strong>No Windows:</strong> comandos das documentações oficiais do Claude Code, do GitHub CLI, do Git e do VS Code, para o PowerShell. O fluxo completo foi testado num Mac.</p>
+    <p class="os-note" id="os-note" hidden><strong>No Windows:</strong> comandos das documentações oficiais, para o PowerShell. Testados num Windows de verdade: instalação, PATH, projeto, <code>.gitignore</code>, commit e <code>gh</code>. O login, o VS Code e o Plan mode foram testados no Mac.</p>
   </header>
 
   <!-- On wide screens the current guide's progress lives here: beside the title, then following the scroll. -->

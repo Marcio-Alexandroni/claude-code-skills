@@ -34,7 +34,7 @@
           "linhas": [
             {
               "cmd": "winget install --id Git.Git -e --source winget",
-              "nota": "instala o Git for Windows: o Claude Code usa o Git Bash dele para rodar comandos",
+              "nota": "instala o Git for Windows: o Claude Code usa o Git Bash dele. Se o Git já estiver instalado, ele responde No available upgrade found: siga em frente",
               "so": "win"
             },
             {
