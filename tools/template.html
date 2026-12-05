@@ -860,8 +860,8 @@
       <div class="seg seg-lg" id="tabs" role="tablist" aria-label="Seções da página">
         <span class="seg-thumb" id="tabs-thumb" aria-hidden="true"></span>
         <button type="button" role="tab" id="tab-trilha" data-tab="trilha" aria-controls="panel-trilha" aria-selected="true">Trilha de instalação</button>
-        <button type="button" role="tab" id="tab-vscode" data-tab="vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
         <button type="button" role="tab" id="tab-github" data-tab="github" aria-controls="panel-github" aria-selected="false" tabindex="-1">GitHub</button>
+        <button type="button" role="tab" id="tab-vscode" data-tab="vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
         <button type="button" role="tab" id="tab-skills" data-tab="skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Skills <span class="tab-count" id="tab-count"></span></button>
       </div>
       <button type="button" class="theme-btn" id="theme">
@@ -1689,7 +1689,7 @@
     }
     // A file is copied whole, from the title bar; commands are copied line by line.
     let copyBtn = el('span');
-    if (w.tipo === 'editor') {
+    if (w.tipo === 'editor' && !w.semCopiar) {
       copyBtn = el('button', { class: 'win-copy', type: 'button', 'aria-label': 'Copiar o arquivo ' + w.titulo, title: 'Copiar o arquivo ' + w.titulo },
         svg(ICON_COPY), el('span', { text: 'Copiar' }));
       copyBtn.addEventListener('click', () => copyCommand(copyText, copyBtn));
@@ -1785,8 +1785,14 @@
     });
 
     // Progress, remembered in this browser.
-    const done = new Set((() => { try { return JSON.parse(localStorage.getItem(storageKey)) ?? []; } catch { return []; } })()
-      .filter((id) => STEPS.some((p) => p.id === id)));
+    // Progress is a prefix: marking a step concludes every step before it. A list saved
+    // before this rule (a gap in the middle) becomes everything up to its last step.
+    const done = new Set();
+    const doneUpTo = (i) => { done.clear(); for (const p of STEPS.slice(0, i + 1)) done.add(p.id); };
+    {
+      const saved = (() => { try { return JSON.parse(localStorage.getItem(storageKey)) ?? []; } catch { return []; } })();
+      doneUpTo(Math.max(-1, ...saved.map((id) => STEPS.findIndex((p) => p.id === id))));
+    }
     const progressText = $('progress-text');
     const progressTrack = $('progress-track');
     const progressFill = $('progress-fill');
@@ -1797,8 +1803,10 @@
     progressTrack.setAttribute('aria-valuemax', String(STEPS.length));
     function renderProgress(animate) {
       const current = STEPS.find((p) => !done.has(p.id))?.id ?? null;
-      for (const st of stepDom) {
+      const last = done.size - 1; // only the last concluded step keeps its button: “Concluído” undoes it
+      for (const [i, st] of stepDom.entries()) {
         const isDone = done.has(st.id);
+        st.doneBtn.hidden = isDone && i !== last;
         st.li.classList.toggle('is-done', isDone);
         st.li.classList.toggle('is-current', st.id === current);
         st.doneBtn.setAttribute('aria-pressed', String(isDone));
@@ -1820,7 +1828,8 @@
     }
     function saveDone() { try { localStorage.setItem(storageKey, JSON.stringify([...done])); } catch { /* not persisted */ } }
     function toggleDone(id) {
-      if (done.has(id)) done.delete(id); else done.add(id);
+      const i = STEPS.findIndex((p) => p.id === id);
+      doneUpTo(done.has(id) ? i - 1 : i);
       saveDone();
       renderProgress(true);
     }
@@ -1840,19 +1849,21 @@
   const VSC = DATA.vscode;
   const trailGuide = mountGuide(TRAIL, {
     prefix: '', storageKey: 'trilha-concluidos', doneTitle: 'Trilha concluída',
-    endPending: ' o guia visual do Claude Code no VS Code: abrir, dar contexto, revisar e levar ao GitHub.',
+    endPending: ' o seu repositório no GitHub: conectar, assinar os commits só com o seu nome e enviar o primeiro commit.',
+    endDone: ' Siga para o guia do GitHub.',
+    next: { tab: 'github', label: 'Ir para o GitHub →' },
+  });
+  // The order of the guides: Trilha → GitHub → VS Code → Skills. No commit happens
+  // before the GitHub guide has signed them with the user's name only.
+  const GH = DATA.github;
+  mountGuide(GH, {
+    prefix: 'gh-', storageKey: 'github-concluidos', doneTitle: 'Guia concluído',
+    endPending: ' o guia visual do Claude Code no VS Code: abrir, dar contexto, revisar e fazer commit e pull request pelo chat.',
     endDone: ' Siga para o guia do VS Code.',
     next: { tab: 'vscode', label: 'Ir para o VS Code →' },
   });
   mountGuide(VSC, {
     prefix: 'vs-', storageKey: 'vscode-concluidos', doneTitle: 'Guia concluído',
-    endPending: ' o seu repositório no GitHub: conectar, assinar os commits só com o seu nome e enviar.',
-    endDone: ' Siga para o guia do GitHub.',
-    next: { tab: 'github', label: 'Ir para o GitHub →' },
-  });
-  const GH = DATA.github;
-  mountGuide(GH, {
-    prefix: 'gh-', storageKey: 'github-concluidos', doneTitle: 'Guia concluído',
     endPending: ` as ${total} skills instaladas, com o que cada uma faz e como chamar.`,
     endDone: ' Agora explore as skills e escolha a próxima.',
     next: { tab: 'skills', label: `Ver as ${total} skills →` },
@@ -1882,7 +1893,7 @@
   }
   document.getElementById('tab-count').textContent = String(total);
 
-  /* ---------- Tabs: Trilha | VS Code | GitHub | Skills (remembered, and in the address) ---------- */
+  /* ---------- Tabs: Trilha | GitHub | VS Code | Skills (remembered, and in the address) ---------- */
   const tabs = document.getElementById('tabs');
   const tabButtons = [...tabs.querySelectorAll('[role="tab"]')];
   const moveTabsThumb = makeThumb(document.getElementById('tabs-thumb'));

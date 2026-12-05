@@ -1,6 +1,6 @@
 {
   "titulo": "Claude Code no VS Code",
-  "texto": "Depois da instalação: abra o Claude ao lado do código, dê contexto, revise cada mudança e leve o trabalho para o GitHub.",
+  "texto": "Com o GitHub pronto: abra o Claude ao lado do código, dê contexto, revise cada mudança e faça commit e pull request pelo chat.",
   "passos": [
     {
       "id": "extensao",
@@ -129,10 +129,10 @@
       "id": "git",
       "titulo": "Commit e pull request pelo chat",
       "onde": "Claude Code",
-      "faz": "Peça em palavras: o Claude prepara os arquivos, escreve a mensagem do commit e cria o pull request a partir das mudanças reais.",
+      "faz": "Peça em palavras: o Claude prepara os arquivos, escreve a mensagem do commit, cria uma branch e abre o pull request a partir das mudanças reais. Os commits saem só com o seu nome, como configurado na aba GitHub.",
       "sinal": {
         "tipo": "atencao",
-        "texto": "um pull request leva o código para o GitHub. Confira no Source Control o que vai junto antes de aprovar."
+        "texto": "na main, o Claude pode perguntar se cria uma branch antes do commit: responda o que preferir. Confira no Source Control o que vai junto antes de aprovar."
       },
       "janelas": [
         {
@@ -150,7 +150,7 @@
             },
             {
               "de": "voce",
-              "texto": "Crie um PR para esta funcionalidade."
+              "texto": "Crie uma branch e abra um PR para esta funcionalidade."
             }
           ]
         }

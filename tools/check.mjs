@@ -45,7 +45,8 @@ else {
   const cmds = lines.filter((l) => l.cmd).map((l) => l.cmd);
   for (const p of box.plugins) {
     if (!cmds.includes(`/plugin install ${p.name}@${p.marketplace}`)) fail(`trail: no install command for ${p.name}@${p.marketplace}`);
-    if (p.marketplace !== 'claude-plugins-official' && !cmds.includes(`/plugin marketplace add ${p.repo}`)) fail(`trail: no marketplace add for ${p.repo}`);
+    // Every marketplace is added explicitly: a fresh install has none of them, not even the official one.
+    if (!cmds.includes(`/plugin marketplace add ${p.repo}`)) fail(`trail: no marketplace add for ${p.repo}`);
   }
   // Outputs shown in the windows must be real ones from this machine.
   const realOutputs = new Set([box.claude && `${box.claude.version} (Claude Code)`].filter(Boolean));
@@ -55,7 +56,7 @@ else {
   for (const c of cmds.filter((x) => /^\/[\w-]+:[\w-]+$/.test(x))) if (!skillCmds.has(c)) fail(`trail: unknown skill command ${c}`);
   for (const p of trail.passos) {
     if (!p.fontes?.length) fail(`trail ${p.id}: no source`);
-    for (const f of p.fontes ?? []) if (!f.url.startsWith('https://code.claude.com/docs/')) fail(`trail ${p.id}: source not from the official docs: ${f.url}`);
+    for (const f of p.fontes ?? []) if (!/^https:\/\/(code\.claude\.com\/docs\/|code\.visualstudio\.com\/docs\/|git-scm\.com\/book\/)/.test(f.url)) fail(`trail ${p.id}: source not from the official docs: ${f.url}`);
     for (const k of ['titulo', 'onde', 'faz', 'porque', 'pronto', 'seguranca']) if (!p[k]?.trim()) fail(`trail ${p.id}: empty ${k}`);
     if (!['ok', 'atencao'].includes(p.sinal?.tipo) || !p.sinal.texto?.trim()) fail(`trail ${p.id}: sinal must be ok or atencao, with text`);
   }
@@ -69,7 +70,7 @@ else {
   }
   if (notes.some((n) => typeof n !== 'string' || !n.trim())) fail('trail: empty marker note');
   for (const m of JSON.stringify(trail.passos.map((p) => p.janelas)).matchAll(/\/[\w-]+:[\w-]+/g)) if (!skillCmds.has(m[0])) fail(`trail: unknown skill command ${m[0]}`);
-  if (/\{total\}|\{passos\}|"\$\w+"|"gen":/.test(JSON.stringify(trail))) fail('trail: unexpanded placeholder');
+  if (/\{total\}|\{passos\}|\{plugins\}|"\$\w+"|"gen":/.test(JSON.stringify(trail))) fail('trail: unexpanded placeholder');
   if (JSON.stringify(data.machine) !== JSON.stringify(box)) fail('trail: machine snapshot is stale, rebuild');
 }
 
@@ -117,6 +118,46 @@ else {
   if (!(a?.commit === '' && a?.pr === '')) fail('github: attribution must set commit and pr to empty strings');
   // Machine lines must match this machine.
   if (JSON.stringify(data.machine.github) !== JSON.stringify(box.github)) fail('github: machine snapshot is stale, rebuild');
+}
+
+// ---------- The whole flow: what one guide promises, the next one must not contradict ----------
+{
+  const cmdsOf = (g) => g.passos.flatMap((p) => p.janelas.flatMap((w) => (w.linhas ?? []).filter((l) => l.cmd).map((l) => ({ step: p.id, cmd: l.cmd }))));
+  const trailCmds = cmdsOf(data.trail), ghCmds = cmdsOf(data.github);
+  // Guides run in tab order; the tabs must be in this order on the page.
+  const tabOrder = [...html.matchAll(/role="tab" id="tab-(\w+)"/g)].map((m) => m[1]).join();
+  if (tabOrder !== 'trilha,github,vscode,skills') fail(`flow: tabs must be Trilha, GitHub, VS Code, Skills (got ${tabOrder})`);
+  // No commit before the GitHub guide sets the author and turns off the co-author.
+  if (trailCmds.some((c) => /^git commit\b/.test(c.cmd))) fail('flow: the trail commits before the GitHub guide signs the commits');
+  const firstCommit = ghCmds.findIndex((c) => /^git commit\b/.test(c.cmd));
+  const stepIdx = (id) => data.github.passos.findIndex((p) => p.id === id);
+  const commitStep = firstCommit < 0 ? -1 : stepIdx(ghCmds[firstCommit].step);
+  if (commitStep < 0) fail('flow: the GitHub guide never makes the first commit');
+  if (!ghCmds.some((c) => c.cmd.startsWith('git config --global user.email')) || stepIdx('identidade') > commitStep) fail('flow: the e-mail must be set before the first commit');
+  if (stepIdx('autoria') > commitStep) fail('flow: attribution must be off before the first commit');
+  // gh repo create --push needs a commit to push.
+  const create = ghCmds.findIndex((c) => c.cmd.startsWith('gh repo create'));
+  if (create >= 0 && create < firstCommit) fail('flow: gh repo create --push runs before any commit');
+  // The branch is main everywhere: git init names it, the GitHub guide shows origin/main.
+  const init = trailCmds.find((c) => c.cmd.startsWith('git init'));
+  if (init && init.cmd !== 'git init -b main') fail(`flow: "${init.cmd}" names the branch master on this git; use git init -b main`);
+  if (/\bmaster\b/.test(JSON.stringify([data.trail.passos, data.github.passos, data.vscode.passos]))) fail('flow: a guide mentions master');
+  // A personal skill shown in the trail comes with its SKILL.md, or it does not exist.
+  for (const p of data.trail.passos) for (const w of p.janelas) for (const l of w.linhas ?? []) {
+    const m = l.cmd?.match(/^mkdir -p ~\/\.claude\/skills\/([\w-]+)$/);
+    if (m && !p.janelas.some((x) => x.tipo === 'editor' && x.titulo === `~/.claude/skills/${m[1]}/SKILL.md`)) fail(`flow: skill folder ${m[1]} without its SKILL.md`);
+  }
+  // A fresh install needs the PATH line before claude --version works in a new window (tested).
+  if (!trailCmds.some((c) => c.cmd.includes('.local/bin') && c.cmd.includes('.zshrc'))) fail('flow: no PATH line after the installer');
+  // The deny rule stops Claude, not git: .env goes in .gitignore before the first git add -A.
+  if (!trailCmds.some((c) => /\.env.*>>\s*\.gitignore/.test(c.cmd))) fail('flow: .env is never added to .gitignore, git add -A would push it');
+  // settings.json already holds the plugins by the GitHub guide: never offer to paste a whole file over it.
+  const attrWin = data.github.passos.flatMap((p) => p.janelas).find((w) => w.tipo === 'editor' && w.titulo === '~/.claude/settings.json');
+  if (attrWin && !attrWin.semCopiar) fail('flow: the attribution editor offers Copiar over a settings.json that already holds the plugins');
+  // The trail promises only what someone else can install: the plugins' skills.
+  const promised = data.trail.niveis.map((n) => n.texto.match(/(\d+) skills/)?.[1]).filter(Boolean).map(Number);
+  const plugins = data.skills.filter((s) => s.command.includes(':')).length;
+  if (promised.some((n) => n !== plugins)) fail(`flow: the trail promises ${promised} skills, the plugins give ${plugins}`);
 }
 
 if (/(?:src|href)\s*=\s*["']?https?:/i.test(html) || /@import|url\(\s*["']?http/i.test(html)) fail('external resource reference found');

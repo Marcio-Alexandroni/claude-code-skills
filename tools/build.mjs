@@ -31,15 +31,16 @@ const skills = raw
 /* ---------- Install trail: texts from trilha.json, facts from this machine ---------- */
 const PROJECT = fileURLToPath(new URL('..', import.meta.url));
 const box = machine(PROJECT);
-const OFFICIAL = 'claude-plugins-official'; // added automatically on the first session (docs: plugins)
+const OFFICIAL = 'claude-plugins-official'; // not there on a fresh install (tested): the trail adds it, and adding it again changes nothing
 const values = { claudeVersionOutput: box.claude ? `${box.claude.version} (Claude Code)` : null };
 
 // Install commands generated from installed_plugins.json + known_marketplaces.json.
 function pluginCommands() {
   const lines = [];
   const official = box.plugins.filter((p) => p.marketplace === OFFICIAL);
+  if (official.length) lines.push({ cmd: `/plugin marketplace add ${official[0].repo}`, nota: 'adiciona o marketplace oficial da Anthropic. Se ele já estiver lá, nada muda' });
   for (const p of official) {
-    lines.push({ cmd: `/plugin install ${p.name}@${p.marketplace}`, nota: `instala o ${p.name} do marketplace oficial da Anthropic, que já vem adicionado` });
+    lines.push({ cmd: `/plugin install ${p.name}@${p.marketplace}`, nota: `instala o ${p.name} do marketplace oficial da Anthropic` });
   }
   for (const p of box.plugins.filter((x) => x.marketplace !== OFFICIAL)) {
     lines.push({ cmd: `/plugin marketplace add ${p.repo}`, nota: `adiciona o marketplace do ${p.name}: o repositório ${p.repo} no GitHub` });
@@ -75,7 +76,9 @@ const expandLine = (l) => {
 };
 const trail = {
   ...trilha,
-  niveis: trilha.niveis.map((n) => ({ ...n, texto: n.texto.replace('{total}', String(skills.length)).replace('{passos}', String(trilha.passos.length)) })),
+  // {plugins}: what someone else gets by following the trail (personal skills live only on this machine).
+  niveis: trilha.niveis.map((n) => ({ ...n, texto: n.texto.replace('{total}', String(skills.length)).replace('{passos}', String(trilha.passos.length))
+    .replace('{plugins}', String(skills.filter((s) => s.command.includes(':')).length)) })),
   passos: trilha.passos.map((p) => ({
     ...p,
     janelas: p.janelas.map((w) => (w.linhas ? { ...w, linhas: w.linhas.flatMap(expandLine) } : w)),
