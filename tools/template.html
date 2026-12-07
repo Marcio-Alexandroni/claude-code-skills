@@ -1635,7 +1635,7 @@
     const sc = SCREENS[w.tela](w);
     return windowFrame('vscode', sc.title,
       el('div', { class: 'vsc-body' }, el('div', { class: 'vsc-cols', style: `grid-template-columns:${sc.cols}` }, ...sc.parts), sc.status),
-      { copy: sc.copy });
+      { copy: sc.copy ?? (requestOf(w) && { text: requestOf(w), what: 'o pedido: ' + requestOf(w) }) });
   }
   function buildGitHub(w) {
     const p = DATA.machine.plugins.find((x) => x.name === w.plugin);
@@ -1725,6 +1725,8 @@
     return { notes, m: (nota) => { if (!nota) return null; notes.push(nota); return mark(notes.length); } };
   }
   // The terminal shows plan mode as "⏸ plan mode on" (docs: common-workflows).
+  // The request a screen shows, so it is pasted, never typed: the input box, or the first thing "você" says.
+  const requestOf = (w) => w.pedido || (w.chat ?? []).find((m) => m.de === 'voce')?.texto || null;
   const MODE_LABEL = { default: 'Manual', plan: '⏸ plan mode on', acceptEdits: 'Accept edits', auto: 'Auto' };
   function buildSession(w, ctx) {
     const M = DATA.machine;
@@ -1759,7 +1761,8 @@
       parts.push(el('div', { class: 'cc-input' }, el('span', { class: 'cc-p', text: '> ' }), ...(w.pedido ? chatText(w.pedido) : []), n('pedido')));
     }
     parts.push(el('div', { class: 'cc-foot' }, el('span', {}, el('span', { class: 'cc-mode', text: MODE_LABEL[w.modo ?? M.permissionMode] ?? M.permissionMode }), n('modo'))));
-    return windowFrame('sessao', w.titulo, el('div', { class: 'cc' }, ...parts));
+    const ask = w.permissao ? null : requestOf(w);
+    return windowFrame('sessao', w.titulo, el('div', { class: 'cc' }, ...parts), { copy: ask && { text: ask, what: 'o pedido: ' + ask } });
   }
 
   function buildWindow(w, ctx = markCounter()) {

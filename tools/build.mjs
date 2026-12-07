@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -68,7 +69,9 @@ const here_ = {
     : { ok: false, texto: 'Este projeto ainda não tem a seção “Agent skills” no CLAUDE.md.' },
 };
 
-const raw_ = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
+// The GitHub CLI the Mac commands download: the version installed here, so the link is one that exists.
+const ghVersion = execFileSync('gh', ['--version'], { encoding: 'utf8' }).match(/gh version (\d+\.\d+\.\d+)/)[1];
+const raw_ = (f) => JSON.parse(readFileSync(here(f), 'utf8').replaceAll('{ghVersion}', ghVersion));
 // Every guide is built twice: for macOS (the default) and for Windows (its `win` fields).
 function guidesFor(os) {
   const trilha = forOS(raw_('trilha.json'), os);

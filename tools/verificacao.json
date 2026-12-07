@@ -111,13 +111,14 @@
       "janelas": [
         {
           "tipo": "terminal",
-          "titulo": "Terminal — meu-projeto",
+          "titulo": "Terminal — janela nova",
           "linhas": [
             {
-              "cmd": "open index.html",
-              "nota": "abre a página no navegador padrão",
+              "cmd": "open ~/Projetos/meu-projeto/index.html",
+              "nota": "numa janela nova do Terminal: abre a página no navegador padrão",
               "win": {
-                "cmd": "start index.html"
+                "cmd": "start \"$HOME\\Projetos\\meu-projeto\\index.html\"",
+                "nota": "numa janela nova do PowerShell: abre a página no navegador padrão"
               }
             }
           ]
@@ -213,11 +214,15 @@
           "titulo": "Terminal — meu-projeto",
           "linhas": [
             {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "entra na pasta do projeto: os comandos seguintes valem para ela"
+            },
+            {
               "cmd": "git ls-files",
               "nota": "tudo o que vai ficar público: nada de .env, senhas ou chaves"
             },
             {
-              "out": ".gitignore\nindex.html"
+              "out": ".claude/settings.json\n.gitignore\nREADME.md\nindex.html"
             },
             {
               "cmd": "gh repo edit --visibility public --accept-visibility-change-consequences",

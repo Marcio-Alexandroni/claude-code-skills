@@ -6,10 +6,10 @@
       "id": "conectar",
       "titulo": "Conectar ao GitHub",
       "onde": "Terminal",
-      "faz": "Instala o GitHub CLI e faz o login pelo navegador. Responda GitHub.com, HTTPS, Yes para usar a conta também no git, e Login with a web browser.",
+      "faz": "Instala o GitHub CLI e faz o login pelo navegador. Nas perguntas, aperte Enter: o código de uso único já vai copiado, é só colar no navegador.",
       "sinal": {
         "tipo": "ok",
-        "texto": "gh auth status mostra Logged in to github.com. O brew vem do Homebrew; sem ele, baixe o instalador em cli.github.com."
+        "texto": "gh auth status mostra Logged in to github.com. Se você usa o Homebrew, brew install gh faz o mesmo que as duas primeiras linhas."
       },
       "janelas": [
         {
@@ -17,16 +17,27 @@
           "titulo": "Terminal — zsh",
           "linhas": [
             {
-              "cmd": "brew install gh",
-              "nota": "instala o GitHub CLI, o comando gh",
-              "win": {
-                "cmd": "winget install --id GitHub.cli --source winget",
-                "nota": "instala o GitHub CLI, o comando gh. Depois, abra uma janela nova"
-              }
+              "cmd": "curl -fsSL \"https://github.com/cli/cli/releases/download/v{ghVersion}/gh_{ghVersion}_macOS_$(uname -m | sed s/x86_64/amd64/).zip\" -o ~/gh.zip",
+              "nota": "baixa o GitHub CLI oficial, versão {ghVersion}, para o processador do seu Mac",
+              "so": "mac"
             },
             {
-              "cmd": "gh auth login",
-              "nota": "faz o login: o código aparece aqui e a autorização abre no navegador"
+              "cmd": "unzip -joq ~/gh.zip '*/bin/gh' -d ~/.local/bin && rm ~/gh.zip",
+              "nota": "põe o comando gh ao lado do claude, em ~/.local/bin",
+              "so": "mac"
+            },
+            {
+              "cmd": "winget install --id GitHub.cli --source winget",
+              "nota": "instala o GitHub CLI, o comando gh. Depois, abra uma janela nova",
+              "so": "win"
+            },
+            {
+              "cmd": "gh auth login --web --git-protocol https --clipboard",
+              "nota": "aperte Enter duas vezes: o código vai copiado e o navegador abre. Cole o código (⌘V) e autorize"
+            },
+            {
+              "cmd": "gh auth setup-git",
+              "nota": "o git passa a usar a conta do gh para enviar ao GitHub"
             },
             {
               "cmd": "gh auth status",
@@ -50,10 +61,14 @@
         {
           "titulo": "gh auth login",
           "url": "https://cli.github.com/manual/gh_auth_login"
+        },
+        {
+          "titulo": "gh auth setup-git",
+          "url": "https://cli.github.com/manual/gh_auth_setup-git"
         }
       ],
       "win": {
-        "faz": "Instala o GitHub CLI e, numa janela nova do PowerShell, faz o login pelo navegador. Responda GitHub.com, HTTPS, Yes para usar a conta também no git, e Login with a web browser.",
+        "faz": "Instala o GitHub CLI e, numa janela nova do PowerShell, faz o login pelo navegador. Nas perguntas, aperte Enter: o código de uso único já vai copiado, é só colar no navegador.",
         "sinal": {
           "tipo": "ok",
           "texto": "gh auth status mostra Logged in to github.com. Se gh não for reconhecido, abra uma janela nova do PowerShell."
@@ -76,7 +91,7 @@
           "endereco": "123+seu-usuario@users.noreply.github.com",
           "notas": {
             "privado": "Keep my email addresses private",
-            "endereco": "o seu endereço privado: copie para o passo 3",
+            "endereco": "o seu endereço privado: o passo 3 o configura sozinho",
             "bloquear": "Block command line pushes that expose my email"
           }
         }
@@ -96,10 +111,10 @@
       "id": "identidade",
       "titulo": "Assinar os commits",
       "onde": "Terminal",
-      "faz": "Grava o seu nome e o endereço privado do passo 2 como autor de todos os commits desta máquina, e a branch main como padrão dos projetos novos.",
+      "faz": "Lê o seu nome e o seu número na conta do GitHub e grava o endereço privado do passo 2 como autor de todos os commits desta máquina. A branch main vira o padrão dos projetos novos.",
       "sinal": {
         "tipo": "atencao",
-        "texto": "vale para os próximos commits. Os que já estão no GitHub continuam com o e-mail antigo."
+        "texto": "se git config user.email mostrar um texto com message em vez do endereço, o login do passo 1 não terminou: rode gh auth login de novo e repita estes comandos. Vale para os próximos commits; os que já estão no GitHub continuam com o e-mail antigo."
       },
       "janelas": [
         {
@@ -107,12 +122,17 @@
           "titulo": "Terminal — zsh",
           "linhas": [
             {
-              "cmd": "git config --global user.name \"Seu Nome\"",
-              "nota": "o nome que aparece nos commits"
+              "cmd": "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+              "nota": "para um nome com acento chegar certo ao git",
+              "so": "win"
             },
             {
-              "cmd": "git config --global user.email \"123+seu-usuario@users.noreply.github.com\"",
-              "nota": "troque pelo endereço do passo 2"
+              "cmd": "git config --global user.name \"$(gh api user --jq '.name // .login')\"",
+              "nota": "o seu nome no GitHub; sem nome, o seu usuário"
+            },
+            {
+              "cmd": "git config --global user.email \"$(gh api user --jq .id)+$(gh api user --jq .login)@users.noreply.github.com\"",
+              "nota": "o endereço privado do passo 2, montado com o número e o usuário da sua conta"
             },
             {
               "cmd": "git config --global init.defaultBranch main",
@@ -242,8 +262,8 @@
           "titulo": "Terminal — o repositório já existe no GitHub",
           "linhas": [
             {
-              "cmd": "gh repo clone seu-usuario/meu-projeto",
-              "nota": "em vez dos comandos acima: baixa o repositório numa pasta nova, já ligada ao GitHub"
+              "cmd": "gh repo clone meu-projeto ~/Projetos/meu-projeto",
+              "nota": "em vez dos comandos acima: baixa o seu meu-projeto do GitHub para a mesma pasta da trilha"
             }
           ]
         }
@@ -273,6 +293,10 @@
           "tipo": "terminal",
           "titulo": "Terminal — meu-projeto",
           "linhas": [
+            {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "entra na pasta do projeto: os comandos seguintes valem para ela"
+            },
             {
               "cmd": "git pull",
               "nota": "traz o que mudou no GitHub: pelo site ou de outra máquina"
@@ -321,6 +345,10 @@
           "tipo": "terminal",
           "titulo": "Terminal — meu-projeto",
           "linhas": [
+            {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "entra na pasta do projeto: os comandos seguintes valem para ela"
+            },
             {
               "cmd": "git push"
             },

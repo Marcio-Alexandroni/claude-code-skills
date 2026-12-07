@@ -193,23 +193,31 @@
       "id": "vscode",
       "titulo": "Conectar ao VS Code",
       "onde": "VS Code",
-      "faz": "Abre a pasta do projeto no VS Code e instala a extensão: ⌘⇧X, busque “Claude Code” e clique em Install. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois.",
+      "faz": "Numa janela nova do Terminal, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois.",
       "sinal": {
         "tipo": "atencao",
         "texto": "o VS Code pergunta se você confia na pasta. Diga que sim: em Restricted Mode, a extensão do Claude Code não funciona."
       },
       "porque": "Com a extensão, o Claude Code fica dentro do editor, ao lado do seu código, e você acompanha cada mudança que ele propõe.",
-      "instrucao": "Baixe o VS Code em code.visualstudio.com e arraste-o para a pasta Aplicativos. Abra a pasta do projeto com o comando abaixo e, quando o VS Code perguntar, diga que confia nos autores da pasta. Depois aperte ⌘⇧X, busque “Claude Code” e clique em Install.",
+      "instrucao": "Baixe o VS Code em code.visualstudio.com e arraste-o para a pasta Aplicativos. Numa janela nova do Terminal, rode os dois comandos abaixo e, quando o VS Code perguntar, diga que confia nos autores da pasta.",
       "janelas": [
         {
           "tipo": "terminal",
-          "titulo": "Terminal — zsh",
+          "titulo": "Terminal — janela nova",
           "linhas": [
             {
               "cmd": "open -a \"Visual Studio Code\" ~/Projetos/meu-projeto",
-              "nota": "abre a pasta do projeto no VS Code. Na primeira vez, ele pergunta se você confia nela: confie",
+              "nota": "numa janela nova do Terminal (⌘N): a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: na primeira vez, ele pergunta se você confia nela. Confie",
               "win": {
-                "cmd": "code \"$HOME\\Projetos\\meu-projeto\""
+                "cmd": "code \"$HOME\\Projetos\\meu-projeto\"",
+                "nota": "numa janela nova do PowerShell: a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: na primeira vez, ele pergunta se você confia nela. Confie"
+              }
+            },
+            {
+              "cmd": "\"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code\" --install-extension anthropic.claude-code",
+              "nota": "instala a extensão do Claude Code, publicada pela Anthropic",
+              "win": {
+                "cmd": "code --install-extension anthropic.claude-code"
               }
             }
           ]
@@ -244,7 +252,7 @@
       "precisa": "o VS Code 1.94 ou mais novo, instalado na pasta Aplicativos.",
       "seDerErrado": "se o comando open não achar o VS Code, abra o VS Code e use File → Open Folder… para escolher ~/Projetos/meu-projeto.",
       "win": {
-        "instrucao": "Baixe o VS Code em code.visualstudio.com e instale com a opção Add to PATH marcada. Abra a pasta do projeto com o comando abaixo e, quando o VS Code perguntar, diga que confia nos autores da pasta. Depois aperte ⌘⇧X, busque “Claude Code” e clique em Install.",
+        "instrucao": "Baixe o VS Code em code.visualstudio.com e instale com a opção Add to PATH marcada. Numa janela nova do PowerShell, rode os dois comandos abaixo e, quando o VS Code perguntar, diga que confia nos autores da pasta.",
         "precisa": "o VS Code 1.94 ou mais novo.",
         "seDerErrado": "se o comando code não for reconhecido, abra uma janela nova do PowerShell, ou abra o VS Code e use File → Open Folder… para escolher a pasta meu-projeto.",
         "fontes": [
@@ -260,7 +268,8 @@
             "titulo": "VS Code",
             "url": "https://code.claude.com/docs/en/vs-code"
           }
-        ]
+        ],
+        "faz": "Numa janela nova do PowerShell, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois."
       }
     },
     {
@@ -279,10 +288,28 @@
           "titulo": "Terminal — meu-projeto",
           "linhas": [
             {
+              "cmd": "cd ~/Projetos/meu-projeto",
+              "nota": "entra na pasta do projeto: os comandos seguintes valem para ela"
+            },
+            {
               "cmd": "echo \".env\" >> .gitignore",
               "nota": "o git nunca envia o .env: senhas e chaves ficam só na sua máquina",
               "win": {
                 "cmd": "Add-Content -Path .gitignore -Value \".env\""
+              }
+            },
+            {
+              "cmd": "mkdir -p .claude",
+              "nota": "a pasta das configurações do Claude neste projeto",
+              "win": {
+                "cmd": "mkdir -Force .claude"
+              }
+            },
+            {
+              "cmd": "echo '{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}' > .claude/settings.json",
+              "nota": "grava as regras deny: o Claude não lê o .env nem as variações dele",
+              "win": {
+                "cmd": "Set-Content -Path .claude/settings.json -Value '{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}'"
               }
             }
           ]
@@ -292,8 +319,9 @@
           "titulo": ".claude/settings.json",
           "codigo": "{\n  \"permissions\": {\n    \"deny\": [\n      \"Read(./.env)\",\n      \"Read(./.env.*)\"\n    ]\n  }\n}",
           "notas": {
-            "4": "regras deny: o Claude não lê o .env nem as variações dele"
-          }
+            "4": "o que o comando acima grava, organizado: as regras deny"
+          },
+          "semCopiar": true
         },
         {
           "tipo": "sessao",
@@ -355,7 +383,7 @@
       "id": "skills",
       "titulo": "Instalar as skills",
       "onde": "Claude Code",
-      "faz": "Instala os plugins de skills de dentro do Claude Code. Opcional: uma skill sua é uma pasta com um SKILL.md que você escreve.",
+      "faz": "Instala os plugins de skills de dentro do Claude Code. Opcional: uma skill sua é uma pasta com um SKILL.md, e os dois comandos do segundo quadro criam um exemplo.",
       "sinal": {
         "tipo": "atencao",
         "texto": "um plugin pode rodar código com os seus privilégios. Instale só de fontes em que você confia."
@@ -379,7 +407,14 @@
               "cmd": "mkdir -p ~/.claude/skills/minha-skill",
               "nota": "opcional: a pasta de uma skill sua",
               "win": {
-                "cmd": "mkdir ~/.claude/skills/minha-skill"
+                "cmd": "mkdir -Force ~/.claude/skills/minha-skill"
+              }
+            },
+            {
+              "cmd": "printf '%s\\n' '---' 'name: minha-skill' 'description: Revisa o README. Use quando eu pedir.' '---' '' 'Aponte as frases confusas do README.md.' > ~/.claude/skills/minha-skill/SKILL.md",
+              "nota": "grava o SKILL.md dela, com o conteúdo abaixo",
+              "win": {
+                "cmd": "Set-Content -Path ~/.claude/skills/minha-skill/SKILL.md -Value '---','name: minha-skill','description: Revisa o README. Use quando eu pedir.','---','','Aponte as frases confusas do README.md.'"
               }
             }
           ]
@@ -392,7 +427,8 @@
             "2": "o nome vira o comando /minha-skill",
             "3": "a descrição diz ao Claude quando usar a skill",
             "6": "as instruções, em palavras"
-          }
+          },
+          "semCopiar": true
         }
       ],
       "pronto": "ao digitar / numa sessão, aparecem os comandos das skills, como /mattpocock-skills:grill-me.",

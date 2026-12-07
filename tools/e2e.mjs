@@ -263,14 +263,14 @@ const statusText = (page) => page.textContent('#status');
   for (const b of await page.$$('#steps .line-copy')) { await b.click(); copied.push(await page.evaluate(() => navigator.clipboard.readText())); }
   ok('trail: one Copiar per command, each copies exactly its command', copied.length === expected.length && copied.every((c, i) => c === expected[i]) &&
     copied.every((c) => !c.includes('\n') && !/^(~ %|>)/.test(c)), JSON.stringify(copied));
-  ok('trail: no window copies several commands at once', (await page.$$('#steps .win:not([data-kind="editor"]) .win-copy')).length === 0);
+  ok('trail: no window copies several commands at once', (await page.$$('#steps .win[data-kind="terminal"] .win-copy, #steps .win[data-kind="claude"] .win-copy')).length === 0);
   ok('step 1: claude --version runs in a new terminal window, as the docs say',
     (await page.$$eval('[data-step="instalar"] .win', (w) => w.map((x) => x.getAttribute('aria-label')))).join('|') === 'Terminal — zsh|Terminal — zsh · janela nova');
   const clip = copied[0];
   ok('install Copiar is the official command', clip === 'curl -fsSL https://claude.ai/install.sh | bash', JSON.stringify(clip));
-  await page.click('[data-step="seguranca"] [data-kind="editor"] .win-copy');
-  const json = await page.evaluate(() => navigator.clipboard.readText());
-  ok('editor Copiar copies valid JSON', (() => { try { return JSON.parse(json).permissions.deny.includes('Read(./.env)'); } catch { return false; } })());
+  const writes = copied.find((c) => c.endsWith('> .claude/settings.json')) ?? '';
+  ok('the settings command writes valid JSON with the deny rules', (() => { try { return JSON.parse(writes.match(/'(.*)'/)[1]).permissions.deny.includes('Read(./.env)'); } catch { return false; } })(), writes);
+  ok('files are written by commands: no Copiar on the editor windows', (await page.$$('#steps [data-kind="editor"] .win-copy')).length === 0);
 
   await page.click('[data-step="instalar"] .done-btn');
   await page.waitForTimeout(900);
@@ -386,7 +386,7 @@ const statusText = (page) => page.textContent('#status');
   ok('every numbered marker on a screen has its line in the legend', vs.marksOk);
   ok('extension screen shows this machine’s extension', vs.ext.includes('Claude Code for VS Code') && vs.ext.includes('Anthropic') && /v2\.\d+\.\d+/.test(vs.ext), vs.ext);
   ok('screens stay dark in light mode', vs.bg === 'rgb(31, 31, 31)', vs.bg);
-  await page.click('#vs-steps [data-kind="vscode"] .win-copy');
+  await page.click('#vs-steps [data-step="revisar"] .win-copy');
   const diffJson = await page.evaluate(() => navigator.clipboard.readText());
   ok('diff screen Copiar copies the settings file', (() => { try { return JSON.parse(diffJson).permissions.deny.length === 2; } catch { return false; } })());
   await page.click('#vs-steps [data-step="extensao"] .done-btn');
@@ -406,7 +406,7 @@ const statusText = (page) => page.textContent('#status');
       marks: steps.map((s) => ({ id: s.dataset.step, onScreen: [...s.querySelectorAll('.win .mark')].map((m) => m.textContent).join(),
         legend: [...s.querySelectorAll('.marks li .mark')].map((m) => m.textContent).join() })),
       mode: document.querySelector('#vf-steps [data-step="planejar"] .cc-mode')?.textContent,
-      diffCopy: document.querySelectorAll('#vf-steps [data-step="construir"] .win-copy').length,
+      diffCopy: [...document.querySelectorAll('#vf-steps [data-step="construir"] .win-copy')].map((b) => b.title).join(),
       pages: document.querySelector('#vf-steps [data-step="publicar"] .gh-url')?.textContent,
       live: document.querySelector('#vf-steps .gh-live')?.textContent ?? '',
       who: [...document.querySelectorAll('#vf-steps .gh-commit .gh-who')].map((w) => w.textContent),
@@ -422,7 +422,7 @@ const statusText = (page) => page.textContent('#status');
   ok('Verificação tab: every step numbers its screens 1..n and the legend matches', vf.marks.every((m) => m.onScreen && m.onScreen === m.legend &&
     m.onScreen === Array.from({ length: m.onScreen.split(',').length }, (_, i) => i + 1).join()), JSON.stringify(vf.marks));
   ok('Verificação tab: the request is made in plan mode', vf.mode === '⏸ plan mode on', vf.mode);
-  ok('Verificação tab: no Copiar for the code Claude writes; one Copiar per command', vf.diffCopy === 0 && vf.copies === vf.cmds && vf.cmds === 9, `${vf.diffCopy} ${vf.copies}/${vf.cmds}`);
+  ok('Verificação tab: the screen copies the request, not the code Claude writes; one Copiar per command', vf.diffCopy === 'Copiar o pedido: aprovado, pode seguir com o plano' && vf.copies === vf.cmds && vf.cmds === 10, `${vf.diffCopy} ${vf.copies}/${vf.cmds}`);
   ok('Verificação tab: Settings → Pages screen with the site address', vf.pages === 'github.com/seu-usuario/meu-projeto/settings/pages' && vf.live.includes('https://seu-usuario.github.io/meu-projeto/'), vf.live);
   ok('Verificação tab: the commit Claude made is signed only by you', vf.who.length === 2 && vf.who.every((w) => !w.includes('claude')), JSON.stringify(vf.who));
   await page.click('#vf-steps [data-step="planejar"] .done-btn');
@@ -484,6 +484,11 @@ const statusText = (page) => page.textContent('#status');
     m.onScreen === Array.from({ length: m.onScreen.split(',').length }, (_, i) => i + 1).join()), JSON.stringify(trailMarks));
   const sessions = await page.$$eval('#steps .win[data-kind="sessao"]', (w) => w.map((x) => x.querySelector('.cc-head').textContent + ' | ' + x.querySelector('.cc-mode').textContent));
   ok('trail: session screens show this machine’s version, model and mode', sessions.length === 3 && sessions.every((t) => /v2\.\d+\.\d+/.test(t) && t.includes('opus') && t.endsWith('| Manual')), JSON.stringify(sessions));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(PAGE + '#trilha');
+  await page.click('[data-step="criar"] .win[data-kind="sessao"] .win-copy');
+  ok('a request to Claude is copied, never typed', (await page.evaluate(() => navigator.clipboard.readText())) === 'crie um README.md com o objetivo deste projeto');
+  ok('the permission demo has nothing to copy', (await page.$$('[data-step="seguranca"] .win[data-kind="sessao"] .win-copy')).length === 0);
   ok('trail: the permission prompt uses the documented wording', (await page.textContent('[data-step="seguranca"] .cc-perm')).includes('Do you want to proceed?'));
   ok('no console errors / external requests (trail)', problems.length === 0, problems.join(' | '));
   await ctx.close();
@@ -533,7 +538,7 @@ const statusText = (page) => page.textContent('#status');
     first: document.querySelector('#steps .cmd-text')?.textContent ?? '',
     prompt: document.querySelector('#steps .t-prompt')?.textContent,
     titles: [...document.querySelectorAll('#steps .win-title')].slice(0, 2).map((t) => t.textContent),
-    kbd: [...document.querySelectorAll('#steps .key')].map((k) => k.textContent),
+    kbd: [...document.querySelectorAll('.trail .key')].map((k) => k.textContent),
     note: !document.getElementById('os-note').hidden,
     progress: document.getElementById('progress-text').textContent,
     nivel: document.querySelector('.hero-variant[data-nivel="avancado"] p').textContent,
@@ -556,7 +561,7 @@ const statusText = (page) => page.textContent('#status');
   ok('switching system keeps the progress', win.progress.includes('1 de 6') && (await page.$$('#steps .step.is-done')).length === 1, win.progress);
   const winCmds = await page.$$eval('.trail .cmd-text', (n) => n.map((x) => [...x.childNodes].filter((c) => !c.classList?.contains('mark')).map((c) => c.textContent).join('').replace(/^PS> |^> /, '')));
   ok('Windows: no macOS command left in any guide', !winCmds.some((c) => /^(brew|open |curl |echo |mkdir -p)/.test(c)) &&
-    winCmds.includes('Add-Content -Path .gitignore -Value ".env"') && winCmds.includes('start index.html') && winCmds.includes('winget install --id GitHub.cli --source winget'), JSON.stringify(winCmds.filter((c) => /^(brew|open|curl|echo|mkdir)/.test(c))));
+    winCmds.includes('Add-Content -Path .gitignore -Value ".env"') && winCmds.includes('start "$HOME\\Projetos\\meu-projeto\\index.html"') && winCmds.includes('winget install --id GitHub.cli --source winget'), JSON.stringify(winCmds.filter((c) => /^(brew|open|curl|echo|mkdir)/.test(c))));
   const copyBtn = await page.$('#steps [data-step="instalar"] .line-copy');
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await copyBtn.click();

@@ -178,7 +178,7 @@ for (const [os, d] of [['mac', data], ['win', data.win]]) {
     if (/\bmaster\b/.test(JSON.stringify([d.trail.passos, d.github.passos, d.vscode.passos]))) fail('flow: a guide mentions master');
     // A personal skill shown in the trail comes with its SKILL.md, or it does not exist.
     for (const p of d.trail.passos) for (const w of p.janelas) for (const l of w.linhas ?? []) {
-      const m = l.cmd?.match(/^mkdir (?:-p )?~\/\.claude\/skills\/([\w-]+)$/);
+      const m = l.cmd?.match(/^mkdir (?:-p |-Force )?~\/\.claude\/skills\/([\w-]+)$/);
       if (m && !p.janelas.some((x) => x.tipo === 'editor' && x.titulo === `~/.claude/skills/${m[1]}/SKILL.md`)) fail(`flow: skill folder ${m[1]} without its SKILL.md`);
     }
     // A fresh install needs the PATH line before claude --version works in a new window (tested).
@@ -196,9 +196,27 @@ for (const [os, d] of [['mac', data], ['win', data.win]]) {
     if (attrWin && !attrWin.semCopiar) fail('flow: the attribution editor offers Copiar over a settings.json that already holds the plugins');
     // Each system gets only its own commands.
     const allCmds = ['trail', 'github', 'vscode', 'verificacao'].flatMap((k) => cmdsOf(d[k]).map((c) => c.cmd));
-    const foreign = os === 'win' ? /^(brew|open|curl|echo .*~\/\.zshrc|mkdir -p)\b/ : /^(winget|irm|start|code|Add-Content|\$currentPath|\[Environment\])\b|^\[/;
+    const foreign = os === 'win' ? /^(brew|open|curl|unzip|printf|echo|mkdir -p)\b/ : /^(winget|irm|start|code|Add-Content|Set-Content|\$currentPath)\b|^\[|^mkdir -Force/;
     for (const c of allCmds.filter((x) => foreign.test(x))) fail(`flow: ${c} is not a ${os === 'win' ? 'Windows' : 'macOS'} command`);
-    // The trail promises only what someone else can install: the plugins' skills.
+    // Copy and paste only: no command asks the person to replace a placeholder.
+  for (const c of allCmds.filter((x) => /seu-usuario|Seu Nome|123\+|\{\w+\}(?!\/)/.test(x.replace(/\{owner\}|\{repo\}/g, '')))) fail(`flow: "${c}" has to be edited before pasting`);
+  // Right folder whatever the window: a command that acts on the project comes after cd ~/Projetos/meu-projeto in its own window.
+  const PROJECT_CMD = /^(git (?:add|commit|push|pull|status|fetch|diff|reset|remote|ls-files|init)\b|gh repo create .*--source=\.|gh api .*\{owner\}|echo .*>> \.gitignore|Add-Content -Path \.gitignore|mkdir (?:-p |-Force )?\.claude$|echo .*> \.claude\/|Set-Content -Path \.claude\/|claude(?: --permission-mode plan)?$)/;
+  for (const k of ['trail', 'github', 'verificacao']) for (const p of d[k].passos) for (const w of p.janelas) {
+    if (w.tipo !== 'terminal') continue;
+    let inProject = false;
+    for (const l of w.linhas ?? []) {
+      if (l.cmd === 'cd ~/Projetos/meu-projeto') inProject = true;
+      else if (l.cmd && PROJECT_CMD.test(l.cmd) && !inProject) fail(`flow: ${k} ${p.id}: "${l.cmd}" runs in whatever folder the window is in; cd ~/Projetos/meu-projeto first`);
+    }
+  }
+  // A file the guide wants is written by a command (or by Claude, asked in words): never "copy this into a file".
+  for (const k of ['trail', 'github']) for (const p of d[k].passos) for (const w of p.janelas.filter((x) => x.tipo === 'editor')) {
+    const name = w.titulo.split('/').pop();
+    const written = p.janelas.some((x) => (x.linhas ?? []).some((l) => l.cmd?.includes(name)) || (x.tipo === 'sessao' && x.pedido?.includes(name)));
+    if (!w.semCopiar || !written) fail(`flow: ${k} ${p.id}: ${w.titulo} must be written by a command or a request, not copied into a file by hand`);
+  }
+  // The trail promises only what someone else can install: the plugins' skills.
     const promised = d.trail.niveis.map((n) => n.texto.match(/(\d+) skills/)?.[1]).filter(Boolean).map(Number);
     const plugins = data.skills.filter((s) => s.command.includes(':')).length;
     if (promised.some((n) => n !== plugins)) fail(`flow: the trail promises ${promised} skills, the plugins give ${plugins}`);
