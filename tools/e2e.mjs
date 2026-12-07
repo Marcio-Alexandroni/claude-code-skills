@@ -206,6 +206,11 @@ const statusText = (page) => page.textContent('#status');
       vsHidden: d.querySelector('[data-guide="vscode"]')?.hidden, dCenter: a.top + a.height / 2, hCenter: b.top + b.height / 2, top: a.top,
       right: Math.round(innerWidth - a.right), wrapRight: Math.round(innerWidth - document.querySelector('.hero').getBoundingClientRect().right + parseFloat(getComputedStyle(document.querySelector('.hero')).paddingRight)) };
   });
+  ok('no progress card before the first step is concluded', await page.evaluate(() => document.getElementById('progress-dock').hidden &&
+    !document.querySelector('.progress[data-guide="trilha"]').checkVisibility()));
+  await page.click('[data-step="instalar"] .done-btn');
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(300);
   const g0 = await dockGeo();
   ok('PC: the trail progress sits on the title line, at the right edge', !g0.hidden && g0.has && g0.vsHidden && Math.abs(g0.dCenter - g0.hCenter) < 2 && Math.abs(g0.right - g0.wrapRight) < 2, JSON.stringify(g0));
   await page.evaluate(() => scrollTo(0, 2500));
@@ -214,6 +219,12 @@ const statusText = (page) => page.textContent('#status');
   ok('PC: the progress follows the scroll, pinned near the top', !g1.hidden && g1.top === 16, JSON.stringify(g1));
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(150);
+  const x = await page.$eval('#progress-reset', (b) => ({ text: b.textContent.trim(), label: b.getAttribute('aria-label'), color: getComputedStyle(b).color, svg: !!b.querySelector('svg') }));
+  ok('Recomeçar is a gray ×, named for screen readers', x.text === '' && x.svg && x.label.startsWith('Recomeçar') && (() => { const c = x.color.match(/\d+/g).slice(0, 3).map(Number); return Math.max(...c) - Math.min(...c) < 30; })(), JSON.stringify(x));
+  await page.click('#progress-reset');
+  await page.waitForTimeout(200);
+  ok('the × clears the progress and the card goes away', await page.evaluate(() => document.getElementById('progress-dock').hidden &&
+    !document.querySelector('[data-step="instalar"]').classList.contains('is-done')));
   const hero = () => page.evaluate(() => {
     const on = [...document.querySelectorAll('.hero-variant')].filter((x) => getComputedStyle(x).visibility === 'visible');
     return { h1: on.map((v) => v.querySelector('h1')?.textContent).filter(Boolean).join('|'), chips: on.flatMap((v) => [...v.querySelectorAll('.stats li')].map((li) => li.textContent)),
@@ -589,6 +600,9 @@ const statusText = (page) => page.textContent('#status');
     return b.left >= t.left - 1 && b.right <= t.right + 1;
   }));
   await page.goto(PAGE + '#trilha');
+  ok('mobile: nothing concluded, no progress card and no empty space', await page.evaluate(() => getComputedStyle(document.getElementById('trail-head')).display === 'none'));
+  await page.evaluate(() => localStorage.setItem('trilha-concluidos', JSON.stringify(['instalar'])));
+  await page.reload();
   ok('mobile: progress stays at the top of the trail, no floating card', await page.evaluate(() =>
     document.getElementById('progress-dock').hidden && !!document.querySelector('#trail-head .progress') && document.querySelector('#trail-head .progress').checkVisibility()));
   await page.screenshot({ path: SHOTS + 'mobile.png' });

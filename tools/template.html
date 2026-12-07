@@ -262,7 +262,7 @@
     margin-bottom: 2.5rem;
   }
   @media (max-width: 48rem) { .trail-head { grid-template-columns: 1fr; } }
-  .trail-head:not(:has(*)) { display: none; } /* on wide screens the progress lives in the dock */
+  .trail-head:not(:has(.progress:not([data-empty]))) { display: none; } /* progress in the dock (wide screens), or nothing concluded yet */
 
   /* Progress dock: a floating material card, aligned with the title line, then pinned 16px from the top */
   .progress-dock {
@@ -275,7 +275,13 @@
     will-change: transform;
   }
   .progress-dock[hidden] { display: none; }
-  .progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; font-size: 0.875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* No card until a step is concluded: nothing to show yet. */
+  .progress[data-empty] { display: none; }
+  .x-btn { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; margin: -0.2rem -0.35rem -0.2rem 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; transition: transform 0.1s ease-out, background-color 0.15s ease, color 0.15s ease; }
+  .x-btn svg { width: 0.875rem; height: 0.875rem; }
+  .x-btn:hover { background: var(--field); color: var(--text-2); }
+  .x-btn:active { transform: scale(0.92); }
+  .progress-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; font-size: 0.875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
   .progress-top strong { color: var(--text); font-weight: 600; }
   .progress-track { height: 0.5rem; border-radius: 999px; background: var(--field); overflow: hidden; }
   .progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--auto-fg); transform-origin: left center; transform: scaleX(0); }
@@ -843,7 +849,7 @@
     .panel-inner { transition: opacity 0.2s ease !important; opacity: 0; }
     .panel.is-visible .panel-inner { opacity: 1; }
     .seg button:active, .more:active, .copy:active, .copy-cmd:active, .empty button:active, .theme-btn:active,
-    .done-btn:active, .go-skills:active, .link-btn:active, .win-copy:active, .line-copy:active { transform: none; }
+    .done-btn:active, .go-skills:active, .link-btn:active, .x-btn:active, .win-copy:active, .line-copy:active { transform: none; }
   }
   @media (prefers-reduced-transparency: reduce) {
     .progress-dock { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -937,7 +943,7 @@
       <div class="progress" data-guide="trilha" data-home="trail-head">
         <div class="progress-top">
           <span id="progress-text"></span>
-          <button type="button" class="link-btn" id="progress-reset">Recomeçar</button>
+          <button type="button" class="x-btn" id="progress-reset" aria-label="Recomeçar: desmarca todos os passos" title="Recomeçar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
         </div>
         <div class="progress-track" id="progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="progress-text"><span class="progress-fill" id="progress-fill"></span></div>
       </div>
@@ -955,7 +961,7 @@
       <div class="progress" data-guide="vscode" data-home="vs-trail-head">
         <div class="progress-top">
           <span id="vs-progress-text"></span>
-          <button type="button" class="link-btn" id="vs-progress-reset">Recomeçar</button>
+          <button type="button" class="x-btn" id="vs-progress-reset" aria-label="Recomeçar: desmarca todos os passos" title="Recomeçar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
         </div>
         <div class="progress-track" id="vs-progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="vs-progress-text"><span class="progress-fill" id="vs-progress-fill"></span></div>
       </div>
@@ -973,7 +979,7 @@
       <div class="progress" data-guide="github" data-home="gh-trail-head">
         <div class="progress-top">
           <span id="gh-progress-text"></span>
-          <button type="button" class="link-btn" id="gh-progress-reset">Recomeçar</button>
+          <button type="button" class="x-btn" id="gh-progress-reset" aria-label="Recomeçar: desmarca todos os passos" title="Recomeçar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
         </div>
         <div class="progress-track" id="gh-progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="gh-progress-text"><span class="progress-fill" id="gh-progress-fill"></span></div>
       </div>
@@ -991,7 +997,7 @@
       <div class="progress" data-guide="verificacao" data-home="vf-trail-head">
         <div class="progress-top">
           <span id="vf-progress-text"></span>
-          <button type="button" class="link-btn" id="vf-progress-reset">Recomeçar</button>
+          <button type="button" class="x-btn" id="vf-progress-reset" aria-label="Recomeçar: desmarca todos os passos" title="Recomeçar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
         </div>
         <div class="progress-track" id="vf-progress-track" role="progressbar" aria-valuemin="0" aria-labelledby="vf-progress-text"><span class="progress-fill" id="vf-progress-fill"></span></div>
       </div>
@@ -1936,6 +1942,8 @@
         : ['Seu progresso: ', el('strong', { text: `${n} de ${STEPS.length}` }), ' passos']));
       progressTrack.setAttribute('aria-valuenow', String(n));
       progressReset.hidden = n === 0;
+      progressTrack.closest('.progress').toggleAttribute('data-empty', n === 0);
+      document.dispatchEvent(new Event('progresschange'));
       trailEnd.classList.toggle('is-complete', n === STEPS.length);
       $('trail-end-text').replaceChildren(...(n === STEPS.length
         ? [el('strong', { text: doneTitle + '.' }), endDone]
@@ -2254,7 +2262,8 @@
       if (node.parentElement !== target) target.append(node);
       node.hidden = wide && node.dataset.guide !== currentTab;
     }
-    dock.hidden = !wide || !document.querySelector(`.progress[data-guide="${currentTab}"]`);
+    const mine = document.querySelector(`.progress[data-guide="${currentTab}"]`);
+    dock.hidden = !wide || !mine || mine.hasAttribute('data-empty');
     if (dock.hidden) return;
     const h1 = heroVariants.find((v) => !v.classList.contains('is-off') && v.querySelector('h1'))?.querySelector('h1');
     if (!h1) return;
@@ -2266,6 +2275,7 @@
   addEventListener('scroll', () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; paintDock(); }); }, { passive: true });
   addEventListener('resize', paintDock);
   WIDE.addEventListener('change', paintDock);
+  document.addEventListener('progresschange', () => { if (currentTab) paintDock(); });
 
   const savedTab = (() => { try { return localStorage.getItem('aba'); } catch { return null; } })();
   setTab(location.hash.slice(1) || savedTab || 'trilha', { animate: false });
