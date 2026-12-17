@@ -233,7 +233,7 @@ const statusText = (page) => page.textContent('#status');
   });
   const heroTrail = await hero();
   ok('trail opens in Avançado, with its own title and the level picker', heroTrail.h1 === 'Instalação rápida' && heroTrail.title.startsWith('Instalação rápida') &&
-    heroTrail.levels.join() === 'Avançado*,Iniciante' && heroTrail.chips.length === 0 && heroTrail.visibleH1s === 1, JSON.stringify(heroTrail));
+    heroTrail.levels.join() === 'Avançado*,Detalhado' && heroTrail.chips.length === 0 && heroTrail.visibleH1s === 1, JSON.stringify(heroTrail));
   const stepView = () => page.$eval('[data-step="criar"]', (s) => {
     const shown = (sel) => [...s.querySelectorAll(sel)].filter((e) => e.checkVisibility()).length;
     return { does: shown('.does'), why: shown('.why'), facts: shown('.fact'), warn: shown('.fact.warn'), machine: shown('.machine'), wins: shown('.win') };
@@ -246,8 +246,8 @@ const statusText = (page) => page.textContent('#status');
   await page.waitForTimeout(400);
   const ini = await stepView();
   const heroIni = await hero();
-  ok('Iniciante: the full explanation', ini.does === 0 && ini.why === 1 && ini.facts >= 3 && ini.wins === 2, JSON.stringify(ini));
-  ok('Iniciante changes the header, not the tabs position', heroIni.h1 === 'Instalação passo a passo' && Math.abs(heroIni.tabsTop - heroTrail.tabsTop) < 0.5, JSON.stringify(heroIni));
+  ok('Detalhado: the full explanation', ini.does === 0 && ini.why === 1 && ini.facts >= 3 && ini.wins === 2, JSON.stringify(ini));
+  ok('Detalhado changes the header, not the tabs position', heroIni.h1 === 'Instalação passo a passo' && Math.abs(heroIni.tabsTop - heroTrail.tabsTop) < 0.5, JSON.stringify(heroIni));
   ok('Avançado is the compact one (step texts)', advHeight < (await textHeight()) * 0.7);
   const levelThumb = await page.evaluate(() => {
     const t = document.getElementById('level-thumb').getBoundingClientRect(), b = document.querySelector('#level [data-level="iniciante"]').getBoundingClientRect();

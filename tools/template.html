@@ -351,7 +351,7 @@
   [data-theme="dark"] .fact.warn svg { color: #ffd60a; }
 
   /* Level: Avançado shows one line of what the commands do plus one signal;
-     Iniciante shows the full explanation. */
+     Detalhado shows the full explanation. */
   .trail[data-level="avancado"] .lvl-ini,
   .trail[data-level="iniciante"] .lvl-adv { display: none; }
   .trail[data-level="avancado"] .step { padding-bottom: 2.5rem; }
@@ -1883,7 +1883,7 @@
           el('ul', { class: 'facts lvl-adv' }, p.sinal.tipo === 'ok'
             ? fact('ready', ICON_READY, 'Pronto quando', p.sinal.texto)
             : fact('warn', ICON_WARN, 'Atenção:', p.sinal.texto)),
-          // Full explanation (Iniciante), when the guide has it.
+          // Full explanation (Detalhado), when the guide has it.
           ...(p.porque ? [
             el('p', { class: 'why lvl-ini' }, el('strong', { text: 'Por que: ' }), ...richText(p.porque)),
             p.instrucao ? el('p', { class: 'todo-line lvl-ini' }, el('strong', { text: 'Como: ' }), ...richText(p.instrucao)) : null,

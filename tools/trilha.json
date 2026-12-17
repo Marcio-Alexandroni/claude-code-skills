@@ -11,7 +11,7 @@
     },
     {
       "id": "iniciante",
-      "rotulo": "Iniciante",
+      "rotulo": "Detalhado",
       "titulo": "Instalação passo a passo",
       "texto": "Ao final, você terá o Claude Code no terminal e no VS Code, com permissões seguras e as {plugins} skills dos plugins prontas. Depois, confira sua autoria e conecte o projeto na aba GitHub. Cada passo explica o porquê, como conferir e o que fazer se algo falhar."
     }
