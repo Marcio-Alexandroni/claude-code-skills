@@ -147,12 +147,12 @@
     },
     {
       "id": "enviar",
-      "titulo": "Commit e push pelo chat",
-      "onde": "Claude Code",
-      "faz": "Peça o commit em palavras. O Claude escolhe os arquivos, escreve a mensagem e envia para o GitHub. O commit sai só com o seu nome, como configurado na aba GitHub.",
+      "titulo": "Revisar e fazer o commit",
+      "onde": "VS Code",
+      "faz": "Confira a branch main no exemplo. Em Source Control, prepare index.html pelo + e revise Staged Changes. Digite a mensagem e clique em Commit. Confira a autoria antes de escolher Push.",
       "sinal": {
         "tipo": "atencao",
-        "texto": "diga “na main”: sem isso, o Claude costuma propor uma branch nova, e o site do passo 5 é publicado a partir da main. Aprove cada comando git que ele pedir."
+        "texto": "Confirme o destino antes do envio. Em sites com publicação automática, o push já pode atualizar o site."
       },
       "janelas": [
         {
@@ -161,15 +161,15 @@
           "chat": [
             {
               "de": "voce",
-              "texto": "faça commit das mudanças na main e envie para o GitHub"
+              "texto": "Revise index.html e sugira uma mensagem curta. Não faça commit nem push."
             },
             {
               "de": "claude",
-              "texto": "Fiz o commit “Adiciona página com relógio ao vivo” na main e enviei ao GitHub. O push foi aceito."
+              "texto": "Sugestão — Adiciona página com relógio ao vivo."
             }
           ],
           "notas": {
-            "msg0": "em palavras, com “na main”"
+            "msg0": "o agente só revisa e sugere a mensagem"
           }
         },
         {
@@ -179,7 +179,7 @@
             {
               "mensagem": "Adiciona página com relógio ao vivo",
               "claude": false,
-              "nota": "o commit do Claude, assinado só por você"
+              "nota": "seu commit depois do envio"
             },
             {
               "mensagem": "Primeiro commit",
@@ -203,10 +203,10 @@
       "id": "publicar",
       "titulo": "Publicar no GitHub Pages",
       "onde": "Terminal",
-      "faz": "No GitHub Free, o Pages publica só repositórios públicos. Confira a lista de arquivos, torne o repositório público e ligue o Pages a partir da main. O último comando mostra o endereço.",
+      "faz": "Só no projeto de demonstração, revise os arquivos e o histórico completo. Se decidir publicar, confirme a visibilidade no GitHub e configure Settings → Pages → Deploy from a branch → main → / (root) → Save.",
       "sinal": {
         "tipo": "atencao",
-        "texto": "público quer dizer que qualquer pessoa lê todos os arquivos e todo o histórico. Se git ls-files mostrar .env, senhas ou chaves, pare aqui. O site pode levar até 10 minutos para aparecer."
+        "texto": "Um repositório público expõe o histórico. Pare se houver dados internos, segredos ou arquivos pessoais. A lista atual não mostra as versões antigas."
       },
       "janelas": [
         {
@@ -219,22 +219,14 @@
             },
             {
               "cmd": "git ls-files",
-              "nota": "tudo o que vai ficar público: nada de .env, senhas ou chaves"
+              "nota": "arquivos rastreados na versão atual"
             },
             {
               "out": ".claude/settings.json\n.gitignore\nREADME.md\nindex.html"
             },
             {
-              "cmd": "gh repo edit --visibility public --accept-visibility-change-consequences",
-              "nota": "torna o repositório público. O gh exige essa confirmação explícita"
-            },
-            {
-              "cmd": "gh api -X POST \"repos/{owner}/{repo}/pages\" -f \"source[branch]=main\" -f \"source[path]=/\"",
-              "nota": "liga o Pages: publica a main, a partir da raiz. O gh troca {owner} e {repo} pelos desta pasta"
-            },
-            {
               "cmd": "gh api \"repos/{owner}/{repo}/pages\" --jq .html_url",
-              "nota": "mostra o endereço do site"
+              "nota": "após ativar o Pages pelo GitHub, consulte o endereço"
             },
             {
               "out": "https://seu-usuario.github.io/meu-projeto/",
@@ -248,7 +240,7 @@
           "endereco": "https://seu-usuario.github.io/meu-projeto/",
           "notas": {
             "fonte": "Deploy from a branch: publica os arquivos de uma branch",
-            "branch": "main e / (root): o mesmo que o comando acima",
+            "branch": "branch main e pasta raiz",
             "noAr": "o endereço do site, quando ele entra no ar"
           }
         }

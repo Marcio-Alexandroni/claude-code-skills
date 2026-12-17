@@ -1,9 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { extract, machine, tilde, forOS } from './lib.mjs';
+import { extract, machine, tilde, forOS, validateBatches } from './lib.mjs';
 
 const here = (f) => new URL('./' + f, import.meta.url);
 const HOME = homedir();
@@ -58,8 +57,8 @@ const here_ = {
   vscode: () => box.vscodeExtension
     ? { ok: true, texto: `Extensão Claude Code ${box.vscodeExtension} instalada no VS Code.` }
     : { ok: false, texto: 'A extensão do Claude Code ainda não está no VS Code.' },
-  seguranca: () => box.denyRules.length
-    ? { ok: true, texto: `${box.denyRules.length} regra(s) deny configurada(s); modo de permissão: ${box.permissionMode}.` }
+  seguranca: () => box.denyRuleCount
+    ? { ok: true, texto: `${box.denyRuleCount} regra(s) deny configurada(s); modo de permissão: ${box.permissionMode}.` }
     : { ok: false, texto: `Modo de permissão ${box.permissionMode === 'default' ? 'padrão, que pede aprovação' : box.permissionMode}, mas ainda sem regras deny: vale criar o .claude/settings.json acima.` },
   skills: () => box.plugins.length
     ? { ok: true, texto: `${box.plugins.map((p) => `${p.name} ${p.version}`).join(' · ')} · ${box.personalSkills.length} skills pessoais.` }
@@ -69,9 +68,7 @@ const here_ = {
     : { ok: false, texto: 'Este projeto ainda não tem a seção “Agent skills” no CLAUDE.md.' },
 };
 
-// The GitHub CLI the Mac commands download: the version installed here, so the link is one that exists.
-const ghVersion = execFileSync('gh', ['--version'], { encoding: 'utf8' }).match(/gh version (\d+\.\d+\.\d+)/)[1];
-const raw_ = (f) => JSON.parse(readFileSync(here(f), 'utf8').replaceAll('{ghVersion}', ghVersion));
+const raw_ = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
 // Every guide is built twice: for macOS (the default) and for Windows (its `win` fields).
 function guidesFor(os) {
   const trilha = forOS(raw_('trilha.json'), os);
@@ -109,10 +106,10 @@ function guidesFor(os) {
     identidade: () => gh.gitEmailPrivate === true
       ? { ok: true, texto: 'o e-mail global do git já é o endereço privado do GitHub.' }
       : gh.gitEmailPrivate === false
-        ? { ok: false, texto: 'o e-mail global do git ainda é um endereço pessoal: os próximos commits vão mostrá-lo. Rode o segundo comando acima.' }
+        ? { ok: false, texto: 'o e-mail global do git ainda é um endereço pessoal: os próximos commits vão mostrá-lo. Confira a identidade local antes do commit.' }
         : { ok: false, texto: 'o git ainda não tem e-mail global.' },
     autoria: () => gh.claudeCoAuthor
-      ? { ok: false, texto: 'o ~/.claude/settings.json ainda não tem attribution: o Claude aparece como coautor dos commits.' }
+      ? { ok: false, texto: 'o Claude pode incluir coautoria quando ele cria o commit. Use o botão Commit do VS Code para fazer o seu.' }
       : { ok: true, texto: 'attribution já está no ~/.claude/settings.json: os commits saem só com o seu nome.' },
     repositorio: () => gh.repo
       ? { ok: true, texto: `esta pasta já está ligada a github.com/${gh.repo}.` }
@@ -123,7 +120,11 @@ function guidesFor(os) {
 
   /* ---------- Verificação: one real project, from Plan mode to GitHub Pages (tested on a real repository) ---------- */
   const verificacao = forOS(raw_('verificacao.json'), os);
-  return { trail, vscode, github, verificacao };
+  const codex = forOS(raw_('codex.json'), os);
+  const juntos = forOS(raw_('juntos.json'), os);
+  const guides = { trail, vscode, github, verificacao, codex, juntos };
+  Object.values(guides).forEach(validateBatches);
+  return guides;
 }
 
 const data = { generatedAt: new Date().toISOString(), groups, skills, ...guidesFor('mac'), win: guidesFor('win'), machine: box };

@@ -21,13 +21,19 @@ Se uma skill nova não tiver entrada em `pt.json`, o `build` para e diz qual fal
 | `trilha.json` | Os 6 passos da aba "Trilha de instalação", em dois níveis: **Avançado** (padrão: `faz` + um `sinal`, que é "ok" ou "atencao") e **Iniciante** (`porque`, `pronto`, `seguranca`, `seDerErrado`). Textos, comandos (conferidos na doc oficial em code.claude.com) e fontes. Os comandos de plugin, a versão e o bloco "Nesta máquina" o build gera a partir dos arquivos de configuração (`machine()` em `lib.mjs`). |
 | `vscode.json` | Os 7 passos da aba "VS Code": textos, a legenda de cada tela (`marcas`, uma linha por marcador numerado) e fontes. As telas do VS Code e do GitHub são recriadas em HTML. A extensão, os repositórios dos plugins e os arquivos de cada um vêm desta máquina (`machine()`), e o `check` confere que batem. |
 | `github.json` | Os 7 passos da aba "GitHub": conectar, e-mail privado, autoria só sua (`attribution`), repositório e o ciclo de pull, commit e push. Fontes só da doc do GitHub, do git e do Claude Code. O "Nesta máquina" vem de `machine()`, que lê o `~/.gitconfig`, o `~/.config/gh/hosts.yml` e o `~/.claude/settings.json` e guarda só sim ou não: o e-mail nunca vai para a página, e o `check` para se algum e-mail pessoal aparecer nela. |
-| `verificacao.json` | Os 5 passos da aba "Verificação": um projeto de verdade, do pedido no Plan mode ao site no GitHub Pages. Testado num repositório real: o Plan mode não cria arquivos, o commit pedido "na main" sai só com o seu nome (sem "na main", o Claude propõe uma branch). O `check` confere a ordem `git ls-files` → público → Pages e o aviso de que público é público. |
-| macOS e Windows | Os guias são escritos para o macOS. Qualquer objeto pode ter `win`, só com os campos que mudam no Windows, e uma linha com `so: "mac"` ou `so: "win"` existe só naquele sistema. O `forOS()` do `lib.mjs` também troca ⌘ por Ctrl e Terminal por PowerShell. O build gera as duas versões, e o `check` roda as regras do fluxo nas duas: o PATH da doc, `Add-Content` em vez de `>>` (no Windows PowerShell, `>>` grava em UTF-16) e nenhum comando do outro sistema. A versão Windows vem das docs oficiais e foi testada num Windows real (GitHub Actions, `windows-latest`, Windows PowerShell 5.1): instalador, as duas linhas do PATH, `claude --version` numa janela nova, `mkdir ~/…`, `git init -b main`, `Add-Content` (e a contraprova: com `>>` o git não ignora o `.env`), `git config`, o commit e as aspas do `gh api`. Ficaram de fora o login, o VS Code e o Plan mode, que precisam de uma pessoa: esses foram testados no Mac. |
-| `zero.mjs` | O guia do zero, só copiando e colando: lê os comandos da própria página e roda cada janela num Terminal novo, numa pasta pessoal vazia e com o PATH de um Mac sem Homebrew (`node tools/zero.mjs <pasta vazia>`). No fim, confere se tudo ficou em `~/Projetos/meu-projeto` e se nada caiu na pasta pessoal. O que precisa de uma pessoa (os logins, as janelas do VS Code, o que o Claude escreve) fica de fora e é listado. Com `--plan win`, gera o mesmo roteiro para o Windows, que roda no GitHub Actions. |
+| `codex.json` | Cinco passos para usar o Codex no terminal e no editor, conferir o login e importar skills selecionadas. |
+| `juntos.json` | Cinco passos para coordenar sessões independentes ou integrar o Codex ao Claude Code pelo plugin opcional da OpenAI. |
+| `verificacao.json` | Demonstração em cinco passos, da revisão à publicação manual no Pages. O agente sugere a mensagem e a pessoa faz o commit. |
+| macOS e Windows | Os guias usam `win` para substituir campos e `so` para filtrar linhas. O navegador confere os textos e as cópias nos dois sistemas. A execução local foi validada no macOS. |
+| `zero.mjs` | Ensaio do Git no macOS com identidade fictícia, sem token nem instalação. Depois de revisar os comandos, rode `node tools/zero.mjs "$(mktemp -d)"` na raiz. Use `--plan win` para só listar o roteiro do Windows. |
 | `template.html` | A página (HTML, CSS e JS). Os dados entram no lugar de `__DATA__`. |
 | `build.mjs` | Junta o frontmatter com o `pt.json` e grava o `../index.html`. |
 | `check.mjs` | Confere o HTML gerado contra os SKILL.md: nomes, tipos, comandos e caminhos. |
 | `e2e.mjs` | Testes num navegador headless (busca, filtros, animação, preferências do sistema). |
+
+As abas **Codex** e **Juntos** compartilham a escolha de nível da trilha. Cada uma mantém o próprio progresso. Para conferir as novas abas, abra `index.html#codex` e `index.html#juntos` no navegador. Os exemplos são estáticos. O botão Copiar só transfere o comando para a área de transferência.
+
+O catálogo inclui apenas as skills e os marketplaces públicos selecionados em `tools/lib.mjs`. Instalar um plugin adicional ou uma skill pessoal não autoriza a inclusão na página. O arquivo gerado contém a quantidade de regras de restrição, sem seus valores. Ao adicionar uma fonte, confira o diff dos dados públicos e rode `npm run check` e `npm run e2e` dentro de `tools`.
 
 O repositório é público. Por isso, o build grava os caminhos da pasta pessoal como `~/…` (`tilde()` em `lib.mjs`), e o `check` para se o caminho real da pasta pessoal aparecer na página.
 
@@ -40,3 +46,7 @@ npm install
 npx playwright install chromium
 npm run e2e     # as capturas de tela ficam em tools/shots/
 ```
+
+## Copiar etapa
+
+Marque uma janela de terminal com `copiarEtapa: true` somente para consultas independentes. Cadastre a sequência exata em `validateBatches`. O build rejeita qualquer variação que não esteja nessa lista. A cópia une as linhas com uma quebra entre elas, sem enviar Enter no fim. O conteúdo copiado é texto puro. Logins, permissões, comandos de chat, instalações, commits e publicações ficam fora dos grupos.

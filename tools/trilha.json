@@ -13,7 +13,7 @@
       "id": "iniciante",
       "rotulo": "Iniciante",
       "titulo": "Instalação passo a passo",
-      "texto": "Ao final, você terá o Claude Code no terminal e no VS Code, com permissões seguras e as {plugins} skills dos plugins prontas. Depois, a aba GitHub assina os seus commits e liga o projeto ao GitHub. Cada passo explica o porquê, como conferir e o que fazer se algo falhar."
+      "texto": "Ao final, você terá o Claude Code no terminal e no VS Code, com permissões seguras e as {plugins} skills dos plugins prontas. Depois, confira sua autoria e conecte o projeto na aba GitHub. Cada passo explica o porquê, como conferir e o que fazer se algo falhar."
     }
   ],
   "passos": [
@@ -21,13 +21,26 @@
       "id": "instalar",
       "titulo": "Instalar o Claude Code",
       "onde": "Terminal",
-      "faz": "Baixa e roda o instalador oficial. Se ele avisar que ~/.local/bin não está no PATH, rode a segunda linha. Depois, numa janela nova do Terminal, claude --version confirma a instalação.",
+      "faz": "Teste git --version e claude --version. Se ambos mostrarem versões, pule a instalação. Baixa e roda o instalador oficial. Se ele avisar que ~/.local/bin não está no PATH, rode a linha de PATH. Depois, numa janela nova do Terminal, claude --version confirma a instalação.",
       "sinal": {
         "tipo": "ok",
         "texto": "aparece um número de versão. Se aparecer command not found, falta a linha do PATH."
       },
       "porque": "O Claude Code é o programa que conversa com o Claude dentro do terminal e trabalha nos arquivos do seu projeto, sempre pedindo a sua permissão.",
       "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — conferir",
+          "linhas": [
+            {
+              "cmd": "git --version"
+            },
+            {
+              "cmd": "claude --version"
+            }
+          ],
+          "copiarEtapa": true
+        },
         {
           "tipo": "terminal",
           "titulo": "Terminal — zsh",
@@ -46,19 +59,14 @@
               }
             },
             {
-              "cmd": "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc",
+              "cmd": "grep -Fqx 'export PATH=\"$HOME/.local/bin:$PATH\"' ~/.zshrc 2>/dev/null || printf '\\n%s\\n' 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc",
               "nota": "se o instalador avisar que ~/.local/bin is not in your PATH: põe o comando claude no caminho do Terminal",
               "so": "mac"
             },
             {
-              "cmd": "$currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')",
-              "nota": "se o instalador avisar que .local\\bin is not in your PATH: lê o PATH do seu usuário",
-              "so": "win"
-            },
-            {
-              "cmd": "[Environment]::SetEnvironmentVariable('PATH', \"$currentPath;$env:USERPROFILE\\.local\\bin\", 'User')",
-              "nota": "e acrescenta a pasta do comando claude a ele",
-              "so": "win"
+              "so": "win",
+              "cmd": "$bin = \"$env:USERPROFILE\\.local\\bin\"; $userPath = [Environment]::GetEnvironmentVariable('PATH','User'); if ($userPath -split ';' -notcontains $bin) { [Environment]::SetEnvironmentVariable('PATH', \"$userPath;$bin\", 'User') }",
+              "nota": "Só se faltar a pasta do Claude no PATH do usuário."
             }
           ]
         },
@@ -82,7 +90,7 @@
       ],
       "pronto": "o comando claude --version mostra um número de versão.",
       "seguranca": "Copie o comando de instalação só da documentação oficial (code.claude.com). O instalador nativo se atualiza sozinho em segundo plano.",
-      "seDerErrado": "se a janela nova responder command not found: claude, rode a segunda linha do primeiro quadro e abra outra janela. Se ainda falhar, rode claude doctor.",
+      "seDerErrado": "se a janela nova responder command not found: claude, rode a linha de PATH do quadro de instalação e abra outra janela. Se ainda falhar, rode claude doctor.",
       "fontes": [
         {
           "titulo": "Setup",
@@ -90,11 +98,11 @@
         }
       ],
       "win": {
-        "faz": "Instala o Git for Windows e o Claude Code pelos instaladores oficiais. Se o instalador avisar que .local\\bin não está no PATH, rode as duas linhas seguintes. Depois, numa janela nova do PowerShell, claude --version confirma a instalação.",
-        "seDerErrado": "se a janela nova responder que claude não é reconhecido, rode as duas linhas do PATH do primeiro quadro e abra outra janela. Se ainda falhar, rode claude doctor.",
+        "faz": "Teste git --version e claude --version. Se ambos mostrarem versões, pule a instalação. Instala o Git for Windows e o Claude Code pelos instaladores oficiais. Se o instalador avisar que .local\\bin não está no PATH, rode a linha seguinte. Depois, numa janela nova do PowerShell, claude --version confirma a instalação.",
+        "seDerErrado": "se a janela nova responder que claude não é reconhecido, rode a linha de PATH do quadro de instalação e abra outra janela. Se ainda falhar, rode claude doctor.",
         "sinal": {
           "tipo": "ok",
-          "texto": "aparece um número de versão. Se claude não for reconhecido, faltam as duas linhas do PATH."
+          "texto": "aparece uma versão depois de abrir outra janela."
         },
         "fontes": [
           {
@@ -109,8 +117,10 @@
             "titulo": "Git for Windows",
             "url": "https://git-scm.com/install/windows"
           }
-        ]
-      }
+        ],
+        "instrucao": "Teste git --version e claude --version. Se ambos mostrarem versões, pule a instalação. Instala o Git for Windows e o Claude Code pelos instaladores oficiais. Se o instalador avisar que .local\\bin não está no PATH, rode a linha seguinte. Depois, numa janela nova do PowerShell, claude --version confirma a instalação."
+      },
+      "instrucao": "Teste git --version e claude --version. Se ambos mostrarem versões, pule a instalação. Baixa e roda o instalador oficial. Se ele avisar que ~/.local/bin não está no PATH, rode a linha de PATH. Depois, numa janela nova do Terminal, claude --version confirma a instalação."
     },
     {
       "id": "criar",
@@ -193,7 +203,7 @@
       "id": "vscode",
       "titulo": "Conectar ao VS Code",
       "onde": "VS Code",
-      "faz": "Numa janela nova do Terminal, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois.",
+      "faz": "Se a extensão da Anthropic já aparecer como instalada, pule a instalação. Numa janela nova do Terminal, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois.",
       "sinal": {
         "tipo": "atencao",
         "texto": "o VS Code pergunta se você confia na pasta. Diga que sim: em Restricted Mode, a extensão do Claude Code não funciona."
@@ -207,10 +217,10 @@
           "linhas": [
             {
               "cmd": "open -a \"Visual Studio Code\" ~/Projetos/meu-projeto",
-              "nota": "numa janela nova do Terminal (⌘N): a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: na primeira vez, ele pergunta se você confia nela. Confie",
+              "nota": "numa janela nova do Terminal (⌘N): a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: confie apenas se você conhecer a pasta e o conteúdo dela",
               "win": {
                 "cmd": "code \"$HOME\\Projetos\\meu-projeto\"",
-                "nota": "numa janela nova do PowerShell: a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: na primeira vez, ele pergunta se você confia nela. Confie"
+                "nota": "numa janela nova do PowerShell: a primeira está com o Claude aberto. Abre a pasta do projeto no VS Code: confie apenas se você conhecer a pasta e o conteúdo dela"
               }
             },
             {
@@ -269,14 +279,14 @@
             "url": "https://code.claude.com/docs/en/vs-code"
           }
         ],
-        "faz": "Numa janela nova do PowerShell, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois."
+        "faz": "Se a extensão da Anthropic já aparecer como instalada, pule a instalação. Numa janela nova do PowerShell, abre a pasta do projeto no VS Code e instala a extensão do Claude Code, sem buscar nada. Se o Claude Code roda num terminal fora do editor, /ide conecta os dois."
       }
     },
     {
       "id": "seguranca",
       "titulo": "Trabalhar com segurança",
       "onde": "Projeto",
-      "faz": "Bloqueia a leitura do .env em .claude/settings.json, tira o .env do git com o .gitignore e mostra como aprovar, revisar e desfazer. O commit como ponto de retorno vem na aba GitHub.",
+      "faz": "Na pasta de demonstração, proteja arquivos locais e crie as regras do Claude apenas se ainda não existirem. Revise o que já está no Git.",
       "sinal": {
         "tipo": "atencao",
         "texto": "/rewind desfaz as edições do Claude, mas não o que comandos do terminal mudaram. Para isso serve o commit, que a aba GitHub ensina."
@@ -292,10 +302,10 @@
               "nota": "entra na pasta do projeto: os comandos seguintes valem para ela"
             },
             {
-              "cmd": "echo \".env\" >> .gitignore",
-              "nota": "o git nunca envia o .env: senhas e chaves ficam só na sua máquina",
+              "cmd": "printf '\\n%s\\n' '.env' '.env.*' '.dev.vars*' 'docs/handoff.md' >> .gitignore",
+              "nota": "Execute uma vez no exemplo novo. Se já houver regras, confira antes de acrescentar. Arquivos já rastreados continuam no Git.",
               "win": {
-                "cmd": "Add-Content -Path .gitignore -Value \".env\""
+                "cmd": "Add-Content -Path .gitignore -Value '','.env','.env.*','.dev.vars*','docs/handoff.md'"
               }
             },
             {
@@ -306,11 +316,15 @@
               }
             },
             {
-              "cmd": "echo '{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}' > .claude/settings.json",
-              "nota": "grava as regras deny: o Claude não lê o .env nem as variações dele",
+              "cmd": "(set -C; echo '{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}' > .claude/settings.json)",
+              "nota": "Cria apenas um arquivo novo. Se o arquivo existir, preserve o conteúdo e compare o exemplo abaixo.",
               "win": {
-                "cmd": "Set-Content -Path .claude/settings.json -Value '{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}'"
+                "cmd": "New-Item -ItemType File -Path .claude/settings.json -Value ('{\"permissions\":{\"deny\":[\"Read(./.env)\",\"Read(./.env.*)\"]}}' -join [Environment]::NewLine)"
               }
+            },
+            {
+              "cmd": "git ls-files -- .env \".env.*\" \".dev.vars*\" docs/handoff.md",
+              "nota": "Se houver saída, pare e confira os arquivos já rastreados antes de publicar."
             }
           ]
         },
@@ -363,7 +377,7 @@
         }
       ],
       "pronto": "/permissions mostra as regras que bloqueiam a leitura do .env.",
-      "seguranca": "Leia cada comando antes de aprovar. O modo que pula todas as permissões (bypassPermissions) é só para contêineres ou máquinas virtuais, onde o Claude não pode causar dano. O /rewind não desfaz o que comandos do terminal mudaram: para isso existe o git. A regra deny impede o Claude de ler o .env; só o .gitignore impede que ele vá para o GitHub.",
+      "seguranca": "Regras de leitura e arquivos ignorados têm funções diferentes. Confira o que já está rastreado. Mantenha credenciais fora do projeto.",
       "fontes": [
         {
           "titulo": "Permissões",
@@ -377,7 +391,8 @@
           "titulo": "Segurança",
           "url": "https://code.claude.com/docs/en/security"
         }
-      ]
+      ],
+      "instrucao": "Na pasta de demonstração, proteja arquivos locais e crie as regras do Claude apenas se ainda não existirem. Revise o que já está no Git."
     },
     {
       "id": "skills",
@@ -411,10 +426,10 @@
               }
             },
             {
-              "cmd": "printf '%s\\n' '---' 'name: minha-skill' 'description: Revisa o README. Use quando eu pedir.' '---' '' 'Aponte as frases confusas do README.md.' > ~/.claude/skills/minha-skill/SKILL.md",
-              "nota": "grava o SKILL.md dela, com o conteúdo abaixo",
+              "cmd": "(set -C; printf '%s\\n' '---' 'name: minha-skill' 'description: Revisa o README. Use quando eu pedir.' '---' '' 'Aponte as frases confusas do README.md.' > ~/.claude/skills/minha-skill/SKILL.md)",
+              "nota": "Cria apenas um arquivo novo. Se o arquivo existir, preserve o conteúdo e compare o exemplo abaixo.",
               "win": {
-                "cmd": "Set-Content -Path ~/.claude/skills/minha-skill/SKILL.md -Value '---','name: minha-skill','description: Revisa o README. Use quando eu pedir.','---','','Aponte as frases confusas do README.md.'"
+                "cmd": "New-Item -ItemType File -Path ~/.claude/skills/minha-skill/SKILL.md -Value ('---','name: minha-skill','description: Revisa o README. Use quando eu pedir.','---','','Aponte as frases confusas do README.md.' -join [Environment]::NewLine)"
               }
             }
           ]

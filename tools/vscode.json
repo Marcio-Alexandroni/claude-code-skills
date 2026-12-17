@@ -1,6 +1,6 @@
 {
   "titulo": "Claude Code no VS Code",
-  "texto": "Com o GitHub pronto: abra o Claude ao lado do código, dê contexto, revise cada mudança e faça commit e pull request pelo chat.",
+  "texto": "Abra o Claude no editor, peça uma revisão e confira cada arquivo antes de fazer seu commit.",
   "passos": [
     {
       "id": "extensao",
@@ -107,7 +107,8 @@
               "de": "claude",
               "texto": "Vou criar o .claude/settings.json com duas regras deny. Revise a mudança ao lado."
             }
-          ]
+          ],
+          "semCopiar": true
         }
       ],
       "marcas": [
@@ -127,12 +128,12 @@
     },
     {
       "id": "git",
-      "titulo": "Commit e pull request pelo chat",
-      "onde": "Claude Code",
-      "faz": "Peça em palavras: o Claude prepara os arquivos, escreve a mensagem do commit, cria uma branch e abre o pull request a partir das mudanças reais. Os commits saem só com o seu nome, como configurado na aba GitHub.",
+      "titulo": "Você faz o commit",
+      "onde": "VS Code",
+      "faz": "Peça ao agente uma revisão e uma sugestão de mensagem. Em Source Control, use + nos arquivos escolhidos, confira Staged Changes e clique em Commit. Deixe o Push para depois.",
       "sinal": {
         "tipo": "atencao",
-        "texto": "na main, o Claude pode perguntar se cria uma branch antes do commit: responda o que preferir. Confira no Source Control o que vai junto antes de aprovar."
+        "texto": "Confira autor e mensagem. Nunca inclua credenciais, handoffs privados ou arquivos que não revisou."
       },
       "janelas": [
         {
@@ -142,27 +143,27 @@
           "chat": [
             {
               "de": "voce",
-              "texto": "Faça commit das minhas mudanças com uma mensagem descritiva."
+              "texto": "Revise as mudanças e sugira uma mensagem. Não faça commit nem push."
             },
             {
               "de": "claude",
-              "texto": "Vou adicionar o .claude/settings.json e fazer o commit com a mensagem “Bloqueia a leitura do .env”."
-            },
-            {
-              "de": "voce",
-              "texto": "Crie uma branch e abra um PR para esta funcionalidade."
+              "texto": "Sugestão de mensagem para você revisar — Protege o arquivo .env no Claude Code."
             }
           ]
         }
       ],
       "marcas": [
-        "o pedido em palavras",
-        "o que vai no commit"
+        "a revisão solicitada ao agente",
+        "os arquivos preparados para seu commit"
       ],
       "fontes": [
         {
           "titulo": "VS Code: git",
           "url": "https://code.claude.com/docs/en/vs-code"
+        },
+        {
+          "titulo": "Commit no VS Code",
+          "url": "https://code.visualstudio.com/docs/sourcecontrol/staging-commits"
         }
       ]
     },

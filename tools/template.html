@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Skills instaladas · Claude Code</title>
+<title>Claude Code + Codex · Skills e instalação</title>
 <script>
   // Theme before the first paint: the saved choice, otherwise the system's.
   (function () {
@@ -191,8 +191,8 @@
   .seg-lg .seg-thumb { top: 3px; bottom: 3px; border-radius: 0.6rem; }
   .seg-lg button { padding: 0.5rem 1.15rem; font-size: 0.9375rem; border-radius: 0.6rem; }
   .seg button[aria-selected="true"] { font-weight: 600; }
-  /* Five tabs do not fit a phone: the row scrolls sideways and keeps the chosen tab in view. */
-  @media (max-width: 40rem) {
+  /* Keep all guides reachable on compact screens: the row scrolls sideways and keeps the chosen tab in view. */
+  @media (max-width: 54rem) {
     .seg-lg { max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
     .seg-lg::-webkit-scrollbar { display: none; }
     .seg-lg button { padding: 0.45rem 0.85rem; white-space: nowrap; flex: none; }
@@ -352,13 +352,13 @@
 
   /* Level: Avançado shows one line of what the commands do plus one signal;
      Iniciante shows the full explanation. */
-  #panel-trilha[data-level="avancado"] .lvl-ini,
-  #panel-trilha[data-level="iniciante"] .lvl-adv { display: none; }
-  #panel-trilha[data-level="avancado"] .step { padding-bottom: 2.5rem; }
+  .trail[data-level="avancado"] .lvl-ini,
+  .trail[data-level="iniciante"] .lvl-adv { display: none; }
+  .trail[data-level="avancado"] .step { padding-bottom: 2.5rem; }
   .step .does { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--text-2); }
   .step .does code { white-space: nowrap; font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
   .facts.lvl-adv { margin-top: 0.85rem; }
-  #panel-trilha[data-level="avancado"] .step-actions { margin-top: 1rem; }
+  .trail[data-level="avancado"] .step-actions { margin-top: 1rem; }
   .fact code { white-space: nowrap; font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 0.3rem; background: var(--field); color: var(--text); }
 
   .machine {
@@ -633,6 +633,13 @@
   .win-copy:hover { color: var(--w-text); background: rgba(255, 255, 255, 0.08); }
   .win-copy:active { transform: scale(0.97); }
   .win-copy.done { color: #30d158; }
+  .win-bar:has(.step-copy) { grid-template-columns: auto minmax(0,1fr) auto; }
+  .step-copy { color: #a7d3ff; font-weight: 600; min-height: 30px; white-space: nowrap; }
+  @media (max-width: 36rem) {
+    .win-bar:has(.step-copy) .lights { display: none; }
+    .win-bar:has(.step-copy) { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  .step-copy:focus-visible, .line-copy:focus-visible { outline: 2px solid #93c5fd; }
   .win pre {
     margin: 0; padding: 0.85rem 1rem 1rem;
     overflow-x: auto;
@@ -641,6 +648,7 @@
   }
   .win pre > span { display: block; min-height: 1.7em; }
   .t-prompt { color: var(--w-faint); user-select: none; }
+  .t-codex { color: #70dcbc; user-select: none; }
   .t-claude { color: #ff9f0a; user-select: none; }
   .win pre .mark { margin-left: 0.7rem; vertical-align: 0.05rem; user-select: none; }
   .win pre > span.cmd-line { display: flex; align-items: center; gap: 1rem; }
@@ -867,6 +875,7 @@
 </style>
 </head>
 <body>
+  <span id="copy-notice" class="sr-only" role="status"></span>
   <header class="hero wrap">
     <div class="stack" id="hero-copy">
       <!-- the trail's two variants (one per level) are added by the script -->
@@ -884,11 +893,11 @@
       </div>
       <div class="hero-variant" data-for="skills">
         <h1>Skills instaladas</h1>
-        <p>As skills pessoais e os plugins do Claude Code nesta máquina. Nome, descrição e forma de uso vêm do frontmatter de cada SKILL.md.</p>
+        <p>Skills selecionadas do Claude Code para este catálogo. Nome, descrição e forma de uso vêm do frontmatter de cada SKILL.md.</p>
       </div>
     </div>
     <div class="stack hero-meta">
-      <div class="hero-variant" data-for="trilha">
+      <div class="hero-variant" data-for="trilha" data-level-control>
         <div class="seg" id="level" role="group" aria-label="Nível da trilha">
           <span class="seg-thumb" id="level-thumb" aria-hidden="true"></span>
         </div>
@@ -914,6 +923,8 @@
         <button type="button" role="tab" id="tab-vscode" data-tab="vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
         <button type="button" role="tab" id="tab-verificacao" data-tab="verificacao" aria-controls="panel-verificacao" aria-selected="false" tabindex="-1">Verificação</button>
         <button type="button" role="tab" id="tab-skills" data-tab="skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Skills <span class="tab-count" id="tab-count"></span></button>
+        <button type="button" role="tab" id="tab-codex" data-tab="codex" aria-controls="panel-codex" aria-selected="false" tabindex="-1">Codex</button>
+        <button type="button" role="tab" id="tab-juntos" data-tab="juntos" aria-controls="panel-juntos" aria-selected="false" tabindex="-1">Juntos</button>
       </div>
       <div class="tabs-tools">
       <div class="seg os-seg" id="os" role="group" aria-label="Sistema dos comandos">
@@ -930,7 +941,8 @@
       </button>
       </div>
     </div>
-    <p class="os-note" id="os-note" hidden><strong>No Windows:</strong> comandos das documentações oficiais, para o PowerShell. Testados num Windows de verdade: instalação, PATH, projeto, <code>.gitignore</code>, commit e <code>gh</code>. O login, o VS Code e o Plan mode foram testados no Mac.</p>
+    <p class="os-note" id="copy-hint"><strong>Copiar etapa</strong> reúne as verificações de um quadro. Para copiar individualmente, use <strong>Copiar</strong> ao lado da linha. Cole no aplicativo indicado.</p>
+    <p class="os-note" id="os-note" hidden><strong>No Windows:</strong> use o PowerShell. As instruções desta versão foram conferidas no navegador. A execução foi testada no Mac.</p>
   </header>
 
   <!-- On wide screens the current guide's progress lives here: beside the title, then following the scroll. -->
@@ -1274,27 +1286,32 @@
   async function writeClipboard(text) {
     try {
       await navigator.clipboard.writeText(text);
+      return true;
     } catch {
       const ta = el('textarea', { value: text });
       ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      const previous = document.activeElement;
+      document.body.append(ta);
+      try { ta.select(); return document.execCommand('copy'); }
+      catch { return false; }
+      finally { ta.remove(); previous?.focus({ preventScroll: true }); }
     }
   }
 
   async function copyCommand(text, btn) {
-    await writeClipboard(text);
-    btn.replaceChildren(svg(ICON_CHECK), el('span', { text: 'Copiado' }));
-    btn.classList.add('done');
+    const ok = await writeClipboard(text);
+    btn.replaceChildren(svg(ok ? ICON_CHECK : ICON_WARN), el('span', { text: ok ? 'Copiado' : 'Falhou' }));
+    btn.classList.toggle('done', ok);
+    document.getElementById('copy-notice').textContent = ok ? 'Copiado' : 'Falha ao copiar. Selecione o texto manualmente.';
     clearTimeout(btn._t);
     btn._t = setTimeout(() => {
-      btn.replaceChildren(svg(ICON_COPY), el('span', { text: 'Copiar' }));
+      btn.replaceChildren(svg(ICON_COPY), el('span', { text: btn.classList.contains('step-copy') ? 'Copiar etapa' : 'Copiar' }));
       btn.classList.remove('done');
     }, 1500);
   }
 
   async function copy(text, btn) {
-    await writeClipboard(text);
-    btn.textContent = 'Copiado';
+    btn.textContent = await writeClipboard(text) ? 'Copiado' : 'Falhou';
     clearTimeout(btn._t);
     btn._t = setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
   }
@@ -1602,8 +1619,8 @@
           el('div', { class: 'vsc-side' }, el('h4', { text: 'SOURCE CONTROL' }),
             el('div', { class: 'vsc-field dim', text: `Message (${os === 'win' ? 'Ctrl+' : '⌘'}Enter to commit on 'main')` }),
             el('span', { class: 'vsc-btn wide', text: '✓ Commit' }),
-            el('div', { class: 'vsc-scm-sec' }, el('span', {}, 'Changes ', mark(2)), el('span', { class: 'vsc-count', text: '1' })),
-            el('div', { class: 'vsc-file' }, el('span', { text: parts.pop() }), el('span', { class: 'dir', text: parts.join('/') }), el('span', { class: 'u', text: 'U' }))),
+            el('div', { class: 'vsc-scm-sec' }, el('span', {}, 'Staged Changes ', mark(2)), el('span', { class: 'vsc-count', text: '1' })),
+            el('div', { class: 'vsc-file' }, el('span', { text: parts.pop() }), el('span', { class: 'dir', text: parts.join('/') }), el('span', { class: 'u', text: 'A' }))),
           el('div', { class: 'vsc-main' }, el('div', { class: 'vsc-tabs' }, vTab('Claude Code', { spark: true })),
             claudePane(w.chat, { marks: { msg0: 1 } })),
         ],
@@ -1782,25 +1799,32 @@
       lines.forEach((line, i) => pre.append(el('span', {}, el('span', { class: 't-ln', text: String(i + 1) }), ...jsonTokens(line), ctx.m(w.notas?.[i + 1]))));
       copyText = w.codigo;
     } else {
-      const claude = w.tipo === 'claude';
+      const shell = w.tipo === 'terminal';
       for (const l of w.linhas) {
         if (l.c) pre.append(el('span', { class: 't-c', text: l.c }));
         else if (l.out) pre.append(el('span', { class: 't-out' }, l.out, ctx.m(l.nota)));
         else if (l.cmd) {
           // One Copiar per command: exactly what to paste, one at a time (several lines pasted
           // into Claude Code would become one multi-line request, not several commands).
-          const prompt = claude ? el('span', { class: 't-claude', text: '> ' }) : el('span', { class: 't-prompt', text: os === 'win' ? 'PS> ' : '~ % ' });
+          const prompt = !shell ? el('span', { class: w.tipo === 'codex' ? 't-codex' : 't-claude', text: w.tipo === 'editorBusca' ? '' : '> ' }) : el('span', { class: 't-prompt', text: os === 'win' ? 'PS> ' : '~ % ' });
           const b = el('button', { class: 'line-copy', type: 'button', 'aria-label': 'Copiar o comando ' + l.cmd, title: 'Copiar: ' + l.cmd },
             svg(ICON_COPY), el('span', { text: 'Copiar' }));
           b.addEventListener('click', () => copyCommand(l.cmd, b));
           pre.append(el('span', { class: 'cmd-line' },
-            el('span', { class: 'cmd-text' }, prompt, ...(claude ? claudeTokens(l.cmd) : shellTokens(l.cmd)), ctx.m(l.nota)), b));
+            el('span', { class: 'cmd-text' }, prompt, el('span', { class: 'cmd-value' }, ...(shell ? shellTokens(l.cmd) : claudeTokens(l.cmd))), ctx.m(l.nota)), b));
         }
       }
     }
-    // A file is copied whole, from the title bar; commands are copied line by line.
+    // Group only validated checks. Keep the individual buttons in every case.
     let copyBtn = el('span');
-    if (w.tipo === 'editor' && !w.semCopiar) {
+    if (w.copiarEtapa && w.tipo === 'terminal') {
+      // The build validates complete batches. Copy no prompts, notes or trailing Enter.
+      const batch = w.linhas.map(l => l.cmd).join('\n');
+      copyBtn = el('button', { class: 'win-copy step-copy', type: 'button',
+        'aria-label': 'Copiar etapa — ' + w.titulo, title: 'Copiar as ' + w.linhas.length + ' linhas deste quadro' },
+        svg(ICON_COPY), el('span', { text: 'Copiar etapa' }));
+      copyBtn.addEventListener('click', () => copyCommand(batch, copyBtn));
+    } else if (w.tipo === 'editor' && !w.semCopiar) {
       copyBtn = el('button', { class: 'win-copy', type: 'button', 'aria-label': 'Copiar o arquivo ' + w.titulo, title: 'Copiar o arquivo ' + w.titulo },
         svg(ICON_COPY), el('span', { text: 'Copiar' }));
       copyBtn.addEventListener('click', () => copyCommand(copyText, copyBtn));
@@ -1869,10 +1893,10 @@
               fact('safe', ICON_SHIELD, 'Segurança', p.seguranca),
               p.seDerErrado ? fact('help', ICON_HELP, 'Se algo der errado,', p.seDerErrado) : null),
             p.maquina ? el('p', { class: 'lvl-ini machine ' + (p.maquina.ok ? 'ok' : 'todo') },
-              svg(ICON_MAC), el('span', {}, el('strong', { text: 'Nesta máquina: ' }), p.maquina.texto)) : null,
+              svg(ICON_MAC), el('span', {}, el('strong', { text: 'No Mac do guia · ' }), p.maquina.texto)) : null,
           ] : []),
           !p.porque && p.maquina ? el('p', { class: 'machine ' + (p.maquina.ok ? 'ok' : 'todo') },
-            svg(ICON_MAC), el('span', {}, el('strong', { text: 'Nesta máquina: ' }), ...richText(p.maquina.texto))) : null,
+            svg(ICON_MAC), el('span', {}, el('strong', { text: 'No Mac do guia · ' }), ...richText(p.maquina.texto))) : null,
           el('div', { class: 'step-actions' }, doneBtn, sources),
         ),
         (() => {
@@ -1991,7 +2015,7 @@
   const GH = guides().github;
   const ghGuide = mountGuide(GH, {
     prefix: 'gh-', storageKey: 'github-concluidos', doneTitle: 'Guia concluído',
-    endPending: ' o guia visual do Claude Code no VS Code: abrir, dar contexto, revisar e fazer commit e pull request pelo chat.',
+    endPending: ' o guia do VS Code para revisar os arquivos e fazer seu commit.',
     endDone: ' Siga para o guia do VS Code.',
     next: { tab: 'vscode', label: 'Ir para o VS Code →' },
   });
@@ -2001,7 +2025,29 @@
     endDone: ' Siga para a verificação.',
     next: { tab: 'verificacao', label: 'Ir para a Verificação →' },
   });
-  // The last guide proves the others: plan, build, review, commit and publish one real page.
+  // Build additional panels from the unpopulated verification shell, before mounting any steps.
+  const extraGuides = {};
+  for (const id of ['codex', 'juntos']) {
+    const guide = guides()[id];
+    const shell = document.getElementById('panel-verificacao').cloneNode(true);
+    shell.id = 'panel-' + id;
+    shell.setAttribute('aria-labelledby', 'tab-' + id);
+    shell.querySelectorAll('[id], [aria-labelledby], [data-home]').forEach((node) => {
+      for (const attr of ['id', 'aria-labelledby', 'data-home']) {
+        if (node.hasAttribute(attr)) node.setAttribute(attr, node.getAttribute(attr).replace(/^vf-/, id + '-'));
+      }
+    });
+    shell.querySelector('.progress').dataset.guide = id;
+    document.getElementById('panel-skills').before(shell);
+    document.getElementById('hero-copy').append(el('div', { class: 'hero-variant', 'data-for': id },
+      el('h1', { text: guide.titulo }), el('p', { text: guide.texto })));
+    extraGuides[id] = mountGuide(guide, {
+      prefix: id + '-', storageKey: id + '-concluidos', doneTitle: 'Guia concluído',
+      endPending: id === 'codex' ? ' o uso do Codex com o Claude Code.' : ' o catálogo de skills.',
+      endDone: id === 'codex' ? ' Agora você pode conectar o Claude Code.' : ' Escolha uma skill para sua próxima tarefa.',
+      next: id === 'codex' ? { tab: 'juntos', label: 'Trabalhar juntos →' } : { tab: 'skills', label: 'Explorar skills →' },
+    });
+  }
   const VF = guides().verificacao;
   const vfGuide = mountGuide(VF, {
     prefix: 'vf-', storageKey: 'verificacao-concluidos', doneTitle: 'Verificação concluída',
@@ -2024,7 +2070,7 @@
     document.getElementById('stats-github').append(
       el('li', {}, el('strong', { text: String(GH.passos.length) }), ' passos'),
       el('li', {}, 'nesta máquina ', el('strong', { text: `${ready} de ${checked}` }), ' prontos'),
-      el('li', {}, 'commits ', el('strong', { text: g.claudeCoAuthor ? 'com o Claude' : 'só seus' })),
+      el('li', {}, 'commits ', el('strong', { text: g.claudeCoAuthor ? 'do Claude com coautoria' : 'sem coautoria do Claude' })),
     );
   }
   document.getElementById('vs-hero-title').textContent = VSC.titulo;
@@ -2058,12 +2104,13 @@
   function paintHero(animate) {
     hero.classList.toggle('no-anim', !animate);
     for (const v of heroVariants) {
-      const on = v.dataset.for.split(' ').every((t) => t === currentTab || t === level);
+      const on = v.hasAttribute('data-level-control') ? ['trilha', 'codex', 'juntos'].includes(currentTab)
+        : v.dataset.for.split(' ').every((t) => t === currentTab || t === level);
       v.classList.toggle('is-off', !on);
       v.toggleAttribute('inert', !on);
     }
     if (!animate) { void hero.offsetHeight; hero.classList.remove('no-anim'); }
-    document.title = `${heroVariants.find((v) => !v.classList.contains('is-off') && v.querySelector('h1')).querySelector('h1').textContent} · Claude Code`;
+    document.title = `${heroVariants.find((v) => !v.classList.contains('is-off') && v.querySelector('h1')).querySelector('h1').textContent} · Claude Code + Codex`;
   }
   const levelSeg = document.getElementById('level');
   const levelButtons = [...levelSeg.querySelectorAll('button')];
@@ -2073,13 +2120,13 @@
     if (!LEVELS.includes(lv)) return;
     const changed = trailPanel.dataset.level && trailPanel.dataset.level !== lv;
     level = lv;
-    trailPanel.dataset.level = lv;
+    for (const id of ['trilha', 'codex', 'juntos']) document.getElementById('panel-' + id).dataset.level = lv;
     for (const b of levelButtons) b.setAttribute('aria-pressed', String(b.dataset.level === lv));
     moveLevelThumb(levelButtons.find((b) => b.dataset.level === lv), animate);
     try { localStorage.setItem('nivel', lv); } catch { /* not persisted */ }
     if (currentTab) { paintHero(animate); paintDock(); }
     // The steps change length a lot: a short cross-fade instead of a hard cut.
-    if (changed && animate) trailGuide.stepsRoot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    if (changed && animate) document.querySelector('.trail:not([hidden]) .steps')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }
   levelSeg.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
@@ -2143,12 +2190,18 @@
   new ResizeObserver(() => moveTabsThumb(tabButtons.find((b) => b.dataset.tab === currentTab), false)).observe(tabs);
 
   /* ---------- macOS | Windows ----------
-     Rebuilds the four guides with the other system's commands; progress, tab and level stay. */
+     Rebuilds the guides with the other system's commands; progress, tab and level stay. */
   const osSeg = document.getElementById('os');
   const osButtons = [...osSeg.querySelectorAll('button')];
   const moveOsThumb = makeThumb(document.getElementById('os-thumb'));
   const osNote = document.getElementById('os-note');
-  const paintOsNote = () => { osNote.hidden = os !== 'win' || currentTab === 'skills'; };
+  const originalNote = [...osNote.childNodes];
+  const paintOsNote = () => {
+    document.getElementById('copy-hint').hidden = !['trilha', 'github', 'juntos', 'codex'].includes(currentTab);
+    osNote.hidden = os !== 'win' || currentTab === 'skills';
+    if (['codex', 'juntos'].includes(currentTab)) osNote.textContent = 'Windows · Use o PowerShell. O roteiro foi conferido no navegador. A instalação foi testada no macOS.';
+    else osNote.replaceChildren(...originalNote);
+  };
   function setOS(id, { animate = true } = {}) {
     if (!OS_IDS.includes(id)) return;
     const changed = id !== os;
@@ -2161,6 +2214,7 @@
     if (!changed) return;
     const g = guides();
     trailGuide.setGuide(g.trail); ghGuide.setGuide(g.github); vsGuide.setGuide(g.vscode); vfGuide.setGuide(g.verificacao);
+    for (const [id, guide] of Object.entries(extraGuides)) guide.setGuide(g[id]);
     for (const n of g.trail.niveis) {
       const v = document.querySelector(`.hero-variant[data-nivel="${n.id}"]`);
       v.querySelector('h1').textContent = n.titulo; v.querySelector('p').textContent = n.texto;

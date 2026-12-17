@@ -1,0 +1,242 @@
+{
+  "titulo": "Claude Code + Codex",
+  "texto": "Escolha entre duas sessões independentes e um chat central no Claude Code. O plugin usa a instalação local do Codex e a conta conectada.",
+  "passos": [
+    {
+      "id": "separados",
+      "titulo": "Trabalhar em duas janelas",
+      "onde": "Terminal",
+      "faz": "Na mesma pasta, abra um agente em cada janela. Combine quem edita e quem revisa. Para edições paralelas, use cópias de trabalho separadas.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "ambos identificarem a mesma branch e o mesmo ponto de partida."
+      },
+      "porque": "Cada agente tem sua própria conversa. O Git permite comparar o trabalho entre eles.",
+      "instrucao": "Na mesma pasta, abra um agente em cada janela. Combine quem edita e quem revisa. Para edições paralelas, use cópias de trabalho separadas.",
+      "pronto": "ambos identificarem a mesma branch e o mesmo ponto de partida.",
+      "seguranca": "Evite duas edições simultâneas no mesmo arquivo. Compartilhe só o resumo e o diff necessários.",
+      "seDerErrado": "confira a pasta aberta e o resultado de git status -sb nas duas janelas.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — janela 1",
+          "linhas": [
+            {
+              "cmd": "claude"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — janela 2",
+          "linhas": [
+            {
+              "cmd": "codex --sandbox read-only --ask-for-approval on-request"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Codex CLI",
+          "url": "https://learn.chatgpt.com/docs/codex/cli"
+        },
+        {
+          "titulo": "Claude Code",
+          "url": "https://code.claude.com/docs/en/quickstart"
+        }
+      ]
+    },
+    {
+      "id": "plugin",
+      "titulo": "Conectar pelo Claude Code",
+      "onde": "Claude Code",
+      "faz": "Confira as versões. Se codex@openai-codex já aparecer ativo, pule a instalação. Para instalar, use o comando único no terminal ou a alternativa no Claude Code, linha por linha. Abra uma nova sessão.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "Plugins podem executar código local. Confira openai/codex-plugin-cc e mantenha a revisão automática desligada até entender o fluxo."
+      },
+      "porque": "O plugin chama o Codex local a partir de uma conversa do Claude. As contas e os limites de uso continuam separados.",
+      "instrucao": "Confira as versões. Se codex@openai-codex já aparecer ativo, pule a instalação. Para instalar, use o comando único no terminal ou a alternativa no Claude Code, linha por linha. Abra uma nova sessão.",
+      "pronto": "a instalação indicar o plugin codex da OpenAI.",
+      "seguranca": "Plugins podem executar código local. Confira openai/codex-plugin-cc e mantenha a revisão automática desligada até entender o fluxo.",
+      "seDerErrado": "confira as versões na mesma janela em que iniciou o Claude. Abra outra sessão depois de instalar.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — pré-requisitos",
+          "copiarEtapa": true,
+          "linhas": [
+            {
+              "cmd": "node --version"
+            },
+            {
+              "cmd": "claude --version"
+            },
+            {
+              "cmd": "codex --version"
+            },
+            {
+              "cmd": "claude plugin list"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — instalação",
+          "linhas": [
+            {
+              "cmd": "claude plugin install codex --marketplace openai/codex-plugin-cc",
+              "nota": "Verifique a origem antes de instalar. Se sua versão não tiver --marketplace, use a alternativa abaixo."
+            }
+          ]
+        },
+        {
+          "tipo": "claude",
+          "titulo": "Claude Code · alternativa",
+          "linhas": [
+            {
+              "cmd": "/plugin marketplace add openai/codex-plugin-cc"
+            },
+            {
+              "cmd": "/plugin install codex@openai-codex"
+            },
+            {
+              "cmd": "/reload-plugins"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Plugin da OpenAI",
+          "url": "https://github.com/openai/codex-plugin-cc"
+        }
+      ]
+    },
+    {
+      "id": "conferir",
+      "titulo": "Conferir a conexão",
+      "onde": "Claude Code",
+      "faz": "Verifique o login no terminal. Depois use /codex:setup no Claude Code. Mantenha a revisão automática desligada.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a verificação confirmar que o Codex está pronto e autenticado."
+      },
+      "porque": "A presença da extensão no VS Code não garante que o Claude encontre o comando no terminal.",
+      "instrucao": "Verifique o login no terminal. Depois use /codex:setup no Claude Code. Mantenha a revisão automática desligada.",
+      "pronto": "a verificação confirmar que o Codex está pronto e autenticado.",
+      "seguranca": "O resultado pode mostrar o e-mail da conta. Oculte-o antes de compartilhar capturas.",
+      "seDerErrado": "reabra o Claude a partir de um terminal onde codex --version funcione. Se faltar login, volte à aba Codex.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — sessão",
+          "linhas": [
+            {
+              "cmd": "codex login status"
+            }
+          ]
+        },
+        {
+          "tipo": "claude",
+          "titulo": "Dentro do Claude Code",
+          "linhas": [
+            {
+              "cmd": "/codex:setup"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Plugin da OpenAI",
+          "url": "https://github.com/openai/codex-plugin-cc"
+        }
+      ]
+    },
+    {
+      "id": "revisar",
+      "titulo": "Pedir uma segunda revisão",
+      "onde": "Claude Code",
+      "faz": "Use um repositório de demonstração com uma alteração local. Confira os arquivos, inclusive os novos, e solicite uma revisão. Compare o estado do Git no final.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "A revisão pode incluir arquivos não rastreados. Use dados fictícios e retire material privado do escopo antes de começar."
+      },
+      "porque": "O Codex examina as mudanças enquanto o Claude coordena a conversa.",
+      "instrucao": "Use um repositório de demonstração com uma alteração local. Confira os arquivos, inclusive os novos, e solicite uma revisão. Compare o estado do Git no final.",
+      "pronto": "o parecer voltar à conversa e o estado do Git permanecer igual.",
+      "seguranca": "A revisão pode incluir arquivos não rastreados. Use dados fictícios e retire material privado do escopo antes de começar.",
+      "seDerErrado": "confira se há um diff. Para revisar commits de uma branch, indique a base correta com a opção --base.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — antes e depois",
+          "linhas": [
+            {
+              "cmd": "git status --short --untracked-files=all"
+            },
+            {
+              "cmd": "git diff --stat"
+            }
+          ],
+          "copiarEtapa": true
+        },
+        {
+          "tipo": "claude",
+          "titulo": "Dentro do Claude Code",
+          "linhas": [
+            {
+              "cmd": "/codex:review --wait"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Plugin da OpenAI",
+          "url": "https://github.com/openai/codex-plugin-cc"
+        }
+      ]
+    },
+    {
+      "id": "acompanhar",
+      "titulo": "Acompanhar em segundo plano",
+      "onde": "Claude Code",
+      "faz": "Em outra revisão, escolha o modo em segundo plano. Consulte o andamento e o resultado. Se houver várias tarefas, informe o identificador da tarefa desejada.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "O comando /codex:rescue pode editar arquivos por padrão. Para um parecer, prefira /codex:review. Revise o diff antes de qualquer publicação."
+      },
+      "porque": "O chat continua disponível durante a análise. Para passar o trabalho adiante, registre a base, os arquivos, os testes e o que falta.",
+      "instrucao": "Em outra revisão, escolha o modo em segundo plano. Consulte o andamento e o resultado. Se houver várias tarefas, informe o identificador da tarefa desejada.",
+      "pronto": "o resultado indicar o que foi revisado, o achado e a evidência.",
+      "seguranca": "O comando /codex:rescue pode editar arquivos por padrão. Para um parecer, prefira /codex:review. Revise o diff antes de qualquer publicação.",
+      "seDerErrado": "use /codex:status para identificar o trabalho. Use /codex:cancel com o identificador se quiser interrompê-lo.",
+      "janelas": [
+        {
+          "tipo": "claude",
+          "titulo": "Dentro do Claude Code",
+          "linhas": [
+            {
+              "cmd": "/codex:review --background"
+            },
+            {
+              "cmd": "/codex:status"
+            },
+            {
+              "cmd": "/codex:result"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Plugin da OpenAI",
+          "url": "https://github.com/openai/codex-plugin-cc"
+        }
+      ]
+    }
+  ]
+}

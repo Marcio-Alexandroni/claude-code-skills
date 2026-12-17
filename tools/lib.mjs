@@ -112,8 +112,15 @@ export function machine(projectDir) {
   const installed = readJSON(join(HOME, '.claude/plugins/installed_plugins.json'))?.plugins ?? {};
   // Files that exist only in the local install, never in the repository.
   const LOCAL_ONLY = new Set(['.in_use', 'node_modules', '.git']);
-  const plugins = Object.entries(installed).map(([key, [entry]]) => {
+  // Only these two public catalogs belong in the Claude installation trail.
+  // The optional Codex integration has its own guide. Never publish private plugin metadata.
+  const publicPlugins = new Map([
+    ['mattpocock-skills@claude-plugins-official', 'anthropics/claude-plugins-official'],
+    ['humanizer@humanizer', 'blader/humanizer'],
+  ]);
+  const plugins = Object.entries(installed).filter(([key]) => publicPlugins.has(key)).map(([key, [entry]]) => {
     const [name, marketplace] = key.split('@');
+    if (known[marketplace]?.source?.repo !== publicPlugins.get(key)) throw new Error('Unexpected marketplace for ' + name);
     const manifest = readJSON(join(entry.installPath, '.claude-plugin/plugin.json')) ?? {};
     const repoUrl = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url;
     const tree = existsSync(entry.installPath)
@@ -139,7 +146,7 @@ export function machine(projectDir) {
 
   const skillsDir = join(HOME, '.claude/skills');
   const personalSkills = existsSync(skillsDir)
-    ? readdirSync(skillsDir).filter((d) => existsSync(join(skillsDir, d, 'SKILL.md'))).sort()
+    ? ['apple-design', 'thermo-nuclear-code-quality-review'].filter((d) => existsSync(join(skillsDir, d, 'SKILL.md'))).sort()
     : [];
 
   const claudeMd = join(projectDir, 'CLAUDE.md');
@@ -168,7 +175,7 @@ export function machine(projectDir) {
     plugins,
     model: project.model ?? settings.model ?? null,
     permissionMode: project.permissions?.defaultMode ?? settings.permissions?.defaultMode ?? 'default',
-    denyRules,
+    denyRuleCount: denyRules.length,
     personalSkills,
     agentSkillsSection,
     github,
@@ -207,4 +214,21 @@ export function forOS(x, os) {
     return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, forOS(v, os)]));
   }
   return typeof x === 'string' && os === 'win' ? winText(x) : x;
+}
+
+// Exact, ordered batches only. New shell commands are single-copy by default.
+export function validateBatches(guide) {
+  const safe = [
+    ['git --version', 'claude --version'],
+    ['git config user.name', 'git config user.email'],
+    ['git -C ~/Projetos/meu-projeto status -sb', 'git -C ~/Projetos/meu-projeto log --oneline --left-right HEAD...origin/main', 'git -C ~/Projetos/meu-projeto diff --stat HEAD origin/main'],
+    ['node --version', 'claude --version', 'codex --version', 'claude plugin list'],
+    ['git status --short --untracked-files=all', 'git diff --stat'],
+    ['git status -sb', 'git diff --stat'],
+  ];
+  for (const step of guide.passos) for (const w of step.janelas) {
+    if (!w.copiarEtapa) continue;
+    if (w.tipo !== 'terminal' || !safe.some(cmds => cmds.length === w.linhas.length &&
+        cmds.every((cmd, i) => w.linhas[i].cmd === cmd))) throw new Error('Unsafe batch in ' + step.id);
+  }
 }

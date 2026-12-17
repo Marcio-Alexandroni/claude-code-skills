@@ -1,0 +1,242 @@
+{
+  "titulo": "Codex no seu projeto",
+  "texto": "Use o Codex pelo terminal ou no VS Code. Comece com uma tarefa de leitura e escolha quais skills do Claude quer levar para o Codex.",
+  "passos": [
+    {
+      "id": "instalar-cli",
+      "titulo": "Instalar o Codex CLI",
+      "onde": "Terminal",
+      "faz": "Confira a versão. Se o comando já funcionar, pule a instalação. Caso precise instalar, confira o endereço do instalador e rode o segundo comando. Abra outra janela e verifique a versão de novo.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "aparecer codex-cli seguido da versão."
+      },
+      "porque": "A instalação do aplicativo de desktop pode deixar o comando disponível apenas dentro do aplicativo.",
+      "instrucao": "Confira a versão. Se o comando já funcionar, pule a instalação. Caso precise instalar, confira o endereço do instalador e rode o segundo comando. Abra outra janela e verifique a versão de novo.",
+      "pronto": "aparecer codex-cli seguido da versão.",
+      "seguranca": "Confira a origem do instalador na documentação oficial. Use uma conta comum, sem sudo.",
+      "seDerErrado": "feche e reabra o terminal. Confira se ~/.local/bin está no PATH.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — conferir",
+          "linhas": [
+            {
+              "cmd": "codex --version"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — só se faltar",
+          "linhas": [
+            {
+              "cmd": "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
+              "win": {
+                "cmd": "npm install -g @openai/codex"
+              }
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Codex CLI",
+          "url": "https://learn.chatgpt.com/docs/codex/cli"
+        },
+        {
+          "titulo": "Plugin da OpenAI",
+          "url": "https://github.com/openai/codex-plugin-cc"
+        }
+      ],
+      "win": {
+        "faz": "Confira a versão. Se o comando já funcionar, pule a instalação. No Windows, use o npm do Node.js LTS. Depois, abra outra janela e confira a versão de novo.",
+        "instrucao": "Confira a versão. Se o comando já funcionar, pule a instalação. No Windows, use o npm do Node.js LTS. Depois, abra outra janela e confira a versão de novo.",
+        "seDerErrado": "confira se o Node.js LTS está instalado e se npm --version funciona no PowerShell.",
+        "seguranca": "Confira o nome do pacote oficial @openai/codex e use uma conta comum.",
+        "onde": "PowerShell"
+      }
+    },
+    {
+      "id": "login",
+      "titulo": "Entrar com o ChatGPT",
+      "onde": "Terminal",
+      "faz": "Confira a conta conectada. Use o segundo comando apenas se precisar entrar. Escolha o login pelo navegador.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "o status confirmar a sessão do ChatGPT."
+      },
+      "porque": "O Codex CLI pode usar a conta que você já usa no aplicativo.",
+      "instrucao": "Confira a conta conectada. Use o segundo comando apenas se precisar entrar. Escolha o login pelo navegador.",
+      "pronto": "o status confirmar a sessão do ChatGPT.",
+      "seguranca": "Faça o login na janela oficial. Nunca cole senhas ou tokens na conversa.",
+      "seDerErrado": "confira a conta no navegador e execute a consulta de status novamente.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — conta",
+          "linhas": [
+            {
+              "cmd": "codex login status",
+              "nota": "Se o login estiver ativo, pule a próxima linha."
+            },
+            {
+              "cmd": "codex login"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Codex CLI",
+          "url": "https://learn.chatgpt.com/docs/codex/cli"
+        }
+      ]
+    },
+    {
+      "id": "ler",
+      "titulo": "Explorar em modo de leitura",
+      "onde": "Terminal",
+      "faz": "Na pasta do projeto, confira a branch e abra o Codex com a escrita bloqueada. Dentro dele, escolha um modelo disponível e peça um resumo.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "o resumo citar arquivos que você reconhece. Confira o estado do Git ao sair."
+      },
+      "porque": "A primeira tarefa ajuda a conferir se o agente abriu o projeto certo.",
+      "instrucao": "Na pasta do projeto, confira a branch e abra o Codex com a escrita bloqueada. Dentro dele, escolha um modelo disponível e peça um resumo.",
+      "pronto": "o resumo citar arquivos que você reconhece. Confira o estado do Git ao sair.",
+      "seguranca": "Leitura ainda permite acesso ao conteúdo dos arquivos. Comece com um projeto sem dados privados e revise os pedidos de permissão.",
+      "seDerErrado": "volte à pasta correta e repita a verificação. Se Astra não aparecer, consulte os modelos da sua conta.",
+      "janelas": [
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — conferir alterações",
+          "copiarEtapa": true,
+          "linhas": [
+            {
+              "cmd": "git status -sb"
+            },
+            {
+              "cmd": "git diff --stat"
+            }
+          ]
+        },
+        {
+          "tipo": "terminal",
+          "titulo": "Terminal — projeto",
+          "linhas": [
+            {
+              "cmd": "codex --sandbox read-only --ask-for-approval on-request"
+            }
+          ]
+        },
+        {
+          "tipo": "codex",
+          "titulo": "Dentro do Codex",
+          "linhas": [
+            {
+              "cmd": "/model"
+            },
+            {
+              "cmd": "Explique a estrutura do projeto em três linhas. Não altere arquivos nem consulte credenciais."
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Codex CLI",
+          "url": "https://learn.chatgpt.com/docs/codex/cli"
+        },
+        {
+          "titulo": "Modelos",
+          "url": "https://learn.chatgpt.com/docs/models"
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "titulo": "Abrir no VS Code",
+      "onde": "VS Code",
+      "faz": "Procure o identificador abaixo em Extensões. Se aparecer Instalada, abra a barra lateral. Caso contrário, confirme o editor OpenAI antes de instalar.",
+      "sinal": {
+        "tipo": "ok",
+        "texto": "a barra lateral mostrar o Codex no projeto esperado."
+      },
+      "porque": "O editor dá contexto sobre o arquivo aberto e a seleção atual.",
+      "instrucao": "Procure o identificador abaixo em Extensões. Se aparecer Instalada, abra a barra lateral. Caso contrário, confirme o editor OpenAI antes de instalar.",
+      "pronto": "a barra lateral mostrar o Codex no projeto esperado.",
+      "seguranca": "Revise os arquivos abertos antes de compartilhar contexto com o agente.",
+      "seDerErrado": "recarregue a janela do VS Code e confira se a extensão está ativa no perfil atual.",
+      "janelas": [
+        {
+          "tipo": "editorBusca",
+          "titulo": "Busca de extensões",
+          "linhas": [
+            {
+              "cmd": "@id:openai.chatgpt"
+            }
+          ]
+        },
+        {
+          "tipo": "editorBusca",
+          "titulo": "Paleta de comandos",
+          "linhas": [
+            {
+              "cmd": "Codex: Open Codex Sidebar"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Extensão da OpenAI",
+          "url": "https://marketplace.visualstudio.com/items?itemName=openai.chatgpt"
+        },
+        {
+          "titulo": "Guia da IDE",
+          "url": "https://learn.chatgpt.com/docs/codex/ide"
+        }
+      ]
+    },
+    {
+      "id": "importar",
+      "titulo": "Escolher skills do Claude",
+      "onde": "Opcional",
+      "faz": "Digite /import em uma sessão livre do Codex. Selecione Claude Code e revise os itens disponíveis. Comece pelas rotinas de testes e diagnóstico.",
+      "sinal": {
+        "tipo": "atencao",
+        "texto": "Revise permissões e scripts. Deixe de fora históricos privados, conexões e automações que não pretende usar."
+      },
+      "porque": "Uma skill reúne instruções para uma tarefa recorrente. A importação permite reaproveitar rotinas existentes.",
+      "instrucao": "Digite /import em uma sessão livre do Codex. Selecione Claude Code e revise os itens disponíveis. Comece pelas rotinas de testes e diagnóstico.",
+      "pronto": "as skills escolhidas aparecerem na lista de skills em uma nova sessão.",
+      "seguranca": "Revise permissões e scripts. Deixe de fora históricos privados, conexões e automações que não pretende usar.",
+      "seDerErrado": "confira o SKILL.md e a pasta ~/.agents/skills. Plugins com comandos próprios podem exigir adaptação.",
+      "janelas": [
+        {
+          "tipo": "codex",
+          "titulo": "Dentro do Codex",
+          "linhas": [
+            {
+              "cmd": "/import"
+            },
+            {
+              "cmd": "/skills"
+            }
+          ]
+        }
+      ],
+      "fontes": [
+        {
+          "titulo": "Importação",
+          "url": "https://learn.chatgpt.com/docs/import"
+        },
+        {
+          "titulo": "Skills",
+          "url": "https://learn.chatgpt.com/docs/build-skills"
+        }
+      ]
+    }
+  ]
+}

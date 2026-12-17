@@ -1,13 +1,5 @@
-// From zero, copy and paste only: runs the guide's Mac commands, exactly as the page shows them,
-// in an empty home folder. Each guide window is a new Terminal window (a new login shell that
-// starts in the home folder), with the PATH of a Mac without Homebrew.
-//
-//   node tools/zero.mjs <empty folder to use as home>     run the Mac commands here
-//   node tools/zero.mjs --plan win                        print the Windows plan (for the Windows runner)
-//
-// What a person does by hand is left out and listed: the Claude and GitHub logins (GitHub uses this
-// machine's token instead), the VS Code windows, and what Claude writes (emulated with files).
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+// Offline rehearsal. Use an empty parent directory or --plan win.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -17,10 +9,10 @@ const DATA = JSON.parse(html.match(/id="skills-data">([\s\S]*?)<\/script>/)[1]);
 // Needs a person, a browser, a remote that this test does not create, or runs inside Claude.
 const HUMAN = [
   [/^claude( --permission-mode plan)?$/, 'abre o Claude: login e pedidos são feitos por uma pessoa'],
-  [/^gh auth login\b/, 'login pelo navegador: aqui o gh usa o token desta máquina'],
+  [/^(gh |curl |brew |irm |winget |claude --version|.*--install-extension |.*SetEnvironmentVariable|.*\.zshrc|git config user\.)/, 'instalação, acesso externo ou consulta pessoal'],
   [/^gh repo (create|clone|edit)\b/, 'criaria ou mudaria um repositório de verdade (testado à parte)'],
   [/^gh api (-X POST )?"repos\/\{owner\}/, 'precisa do repositório no GitHub (testado à parte)'],
-  [/^git (push|pull|fetch|reset --hard origin|diff main origin|status -sb)\b/, 'precisa do repositório no GitHub (testado à parte)'],
+  [/^git (push|pull|fetch|diff main origin|status -sb)\b/, 'precisa do repositório no GitHub (testado à parte)'],
   [/^open |^start |^code "/, 'abre uma janela: confere-se só o caminho'],
 ];
 // What Claude writes between steps, emulated so the next commands find it.
@@ -54,22 +46,30 @@ if (process.argv[2] === '--plan') {
   process.exit(0);
 }
 
-const H = process.argv[2];
-if (!H) { console.error('uso: node tools/zero.mjs <pasta vazia>'); process.exit(2); }
-rmSync(H, { recursive: true, force: true });
-mkdirSync(H, { recursive: true });
-const token = execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
+const parent = process.argv[2];
+if (!parent) throw new Error('Informe uma pasta vazia.');
+mkdirSync(parent, { recursive: true });
+if (readdirSync(parent).length) throw new Error('Use uma pasta vazia. Nenhum arquivo foi apagado.');
+const H = mkdtempSync(join(parent, 'local-'));
 const results = [];
 const ok = (name, cond, extra = '') => { const r = `${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`; results.push(r); console.log(r); };
 const project = join(H, 'Projetos', 'meu-projeto');
 const env = { HOME: H, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', TERM: 'xterm-256color', SHELL: '/bin/zsh', LANG: 'pt_BR.UTF-8', USER: process.env.USER };
-let loggedIn = false;
+// Only the two profile lookups needed by the identity example.
+const profile = [
+  'gh() { case "$*" in',
+  '  "api user --jq .name // .login") echo "Test Author" ;;',
+  '  "api user --jq .id,.login") echo 123; echo test-user ;;',
+  '  *) return 1 ;;',
+  'esac; }',
+].join('\n');
+
 
 for (const w of plan('mac')) {
   if (w.claude) { // Claude writes a file in the project, as asked in words on the page
     if (w.claude[0] === 'commit') {
-      for (const a of [['add', '-A'], ['commit', '-qm', w.claude[1]]]) execFileSync('git', a, { cwd: project, env });
-      console.log(`\n# ${w.guide} ${w.step}: o Claude faz o commit (simulado)`);
+      for (const a of [['add', '--', 'index.html'], ['commit', '-qm', w.claude[1]]]) execFileSync('git', a, { cwd: project, env });
+      console.log(`\n# ${w.guide} ${w.step}: commit manual (simulado)`);
     } else {
       writeFileSync(join(project, w.claude[0]), w.claude[1]);
       console.log(`\n# ${w.guide} ${w.step}: o Claude cria ${w.claude[0]} (simulado)`);
@@ -77,11 +77,8 @@ for (const w of plan('mac')) {
     continue;
   }
   console.log(`\n# ${w.guide} ${w.step} · ${w.title} · janela nova`);
-  if (w.cmds.some((c) => /^gh auth login\b/.test(c.cmd))) loggedIn = true;
-  // One pasted command at a time, in one shell: exactly the text on the page.
-  const script = w.cmds.map((c, i) => c.skip ? `print -r -- ${JSON.stringify(`>>> pulado: ${c.cmd} (${c.skip})`)}`
-    : `print -r -- ${JSON.stringify('>>> ' + c.cmd)}\n${c.cmd}\nprint -r -- "<<< $? ${i}"`).join('\n');
-  const r = spawnSync('/bin/zsh', ['-l', '-i', '-c', script], { cwd: H, env: { ...env, ...(loggedIn ? { GH_TOKEN: token } : {}) }, encoding: 'utf8', timeout: 600000 });
+  const script = profile + '\n' + w.cmds.map((c, i) => c.skip ? ':' : c.cmd + '\nprint -r -- "<<< $? ' + i + '"').join('\n');
+  const r = spawnSync('/bin/zsh', ['-f', '-c', script], { cwd: H, env, encoding: 'utf8', timeout: 10000 });
   const text = (r.stdout + r.stderr).replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
   console.log(text.split('\n').filter((l) => !/^\s*[#=]{2,}|%\s*$/.test(l)).slice(-25).join('\n'));
   for (const [i, c] of w.cmds.entries()) {
@@ -92,7 +89,7 @@ for (const w of plan('mac')) {
 }
 
 // ---------- Where everything went ----------
-const sh = (cmd, cwd = project) => spawnSync('/bin/zsh', ['-l', '-i', '-c', cmd], { cwd, env: { ...env, GH_TOKEN: token }, encoding: 'utf8' }).stdout.trim();
+const sh = (cmd, cwd = project) => spawnSync('/bin/zsh', ['-f', '-c', cmd], { cwd, env, encoding: 'utf8' }).stdout.trim();
 ok('a pasta do projeto é ~/Projetos/meu-projeto', existsSync(join(project, '.git')));
 ok('o projeto está na branch main', sh('git symbolic-ref --short HEAD') === 'main');
 writeFileSync(join(project, '.env'), 'SEGREDO=123\n');
@@ -101,13 +98,12 @@ const settings = JSON.parse(readFileSync(join(project, '.claude', 'settings.json
 ok('.claude/settings.json do projeto bloqueia o .env', settings.permissions.deny.join() === 'Read(./.env),Read(./.env.*)');
 const skill = readFileSync(join(H, '.claude', 'skills', 'minha-skill', 'SKILL.md'), 'utf8');
 ok('~/.claude/skills/minha-skill/SKILL.md com nome e descrição', /^---\nname: minha-skill\ndescription: .+\n---\n/.test(skill), JSON.stringify(skill.slice(0, 40)));
-ok('o gh que ficou é o da guia, em ~/.local/bin', sh('command -v gh', H) === join(H, '.local/bin/gh'), sh('command -v gh', H));
-ok('o claude responde numa janela nova', /\(Claude Code\)/.test(sh('claude --version', H)));
-ok('a extensão do Claude Code está no VS Code', existsSync(join(H, '.vscode', 'extensions')) && readdirSync(join(H, '.vscode', 'extensions')).some((n) => n.startsWith('anthropic.claude-code-')));
-const realEmail = execFileSync('git', ['config', '--global', 'user.email'], { encoding: 'utf8' }).trim();
-ok('o e-mail do git é o endereço privado desta conta, sem digitar', sh('git config --global user.email', H) === realEmail && realEmail.endsWith('@users.noreply.github.com'));
-ok('o nome do git veio da conta', sh('git config --global user.name', H).length > 0);
-ok('o primeiro commit sai com esse e-mail', sh('git log -1 --format=%ae') === realEmail);
+const fixtureEmail = '123+test-user@users.noreply.github.com';
+ok('e-mail local privado', sh('git config --local user.email') === fixtureEmail);
+ok('identidade local simulada', sh('git config --local user.name') === 'Test Author');
+ok('sem coautoria', !/^co-authored-by:/im.test(sh('git log --format=%B')));
+for (const file of ['docs/handoff.md', '.env.local', '.dev.vars']) ok('ignorado ' + file, sh('git check-ignore ' + file) === file);
+ok('o primeiro commit sai com esse e-mail', sh('git log -1 --format=%ae') === fixtureEmail);
 const shown = DATA.verificacao.passos.find((p) => p.id === 'publicar').janelas[0].linhas.find((l) => 'out' in l && l.out.includes('.gitignore')).out;
 ok('git ls-files mostra o que a Verificação mostra', sh('git ls-files') === shown, sh('git ls-files').split('\n').join());
 // Nothing of the project landed in the home folder.
