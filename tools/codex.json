@@ -61,25 +61,21 @@
       "id": "login",
       "titulo": "Entrar com o ChatGPT",
       "onde": "Terminal",
-      "faz": "Confira a conta conectada. Use o segundo comando apenas se precisar entrar. Escolha o login pelo navegador.",
+      "faz": "Se já entrou no Codex pelo terminal, pule esta etapa. Caso contrário, execute o comando e entre com o ChatGPT no navegador.",
       "sinal": {
         "tipo": "ok",
-        "texto": "o status confirmar a sessão do ChatGPT."
+        "texto": "o terminal confirmar que você entrou."
       },
       "porque": "O Codex CLI pode usar a conta que você já usa no aplicativo.",
-      "instrucao": "Confira a conta conectada. Use o segundo comando apenas se precisar entrar. Escolha o login pelo navegador.",
-      "pronto": "o status confirmar a sessão do ChatGPT.",
+      "instrucao": "Se já entrou no Codex pelo terminal, pule esta etapa. Caso contrário, execute o comando e entre com o ChatGPT no navegador.",
+      "pronto": "o terminal confirmar que você entrou.",
       "seguranca": "Faça o login na janela oficial. Nunca cole senhas ou tokens na conversa.",
-      "seDerErrado": "confira a conta no navegador e execute a consulta de status novamente.",
+      "seDerErrado": "confira a conta no navegador e tente novamente.",
       "janelas": [
         {
           "tipo": "terminal",
           "titulo": "Terminal — conta",
           "linhas": [
-            {
-              "cmd": "codex login status",
-              "nota": "Se o login estiver ativo, pule a próxima linha."
-            },
             {
               "cmd": "codex login"
             }

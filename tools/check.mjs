@@ -57,8 +57,12 @@ for (const [os, d] of [['mac', data], ['win', data.win]]) {
     }
     const cmds = steps.flatMap(p => p.janelas.flatMap(w => w.linhas.map(l => l.cmd)));
     if (cmds.some(c => /--dangerously|--yolo|sudo |--enable-review-gate|^git push/.test(c))) fail(key + ': risky default command');
+    if (key === 'codex') {
+      const login = steps.find(p => p.id === 'login')?.janelas.flatMap(w => w.linhas);
+      if (login?.length !== 1 || login[0].cmd !== 'codex login') fail('codex: expected only the login command');
+    }
     const expected = key === 'codex'
-      ? [os === 'mac' ? 'curl -fsSL https://chatgpt.com/codex/install.sh | sh' : 'npm install -g @openai/codex', 'codex login status', '/import', '/skills']
+      ? [os === 'mac' ? 'curl -fsSL https://chatgpt.com/codex/install.sh | sh' : 'npm install -g @openai/codex', 'codex login', '/import', '/skills']
       : ['/plugin marketplace add openai/codex-plugin-cc', '/plugin install codex@openai-codex', '/reload-plugins', '/codex:setup', '/codex:review --wait'];
     if (!expected.every((c, i) => cmds.includes(c) && (!i || cmds.indexOf(c) > cmds.indexOf(expected[i-1])))) fail(key + ': command order');
   }
